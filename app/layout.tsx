@@ -78,7 +78,7 @@ export default function RootLayout({
         <LoaderWrapper />
 
         {/* Main Navigation */}
-        {/* <Navbar /> */}
+        <Navbar />
 
         {/* Main Content */}
         <main className="relative min-h-screen">

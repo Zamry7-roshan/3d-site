@@ -42,22 +42,53 @@ export default function RoomLights() {
       {LED_STRIPS && (
         <>
           {/* Upper shelf (x 4.36-4.6, y 1.81-1.85, z -5.45 to -2.6) */}
-          <Strip position={[4.39, 1.8, -4.025]} size={[0.04, 0.012, 2.8]} color={LED_BLUE} />
-          <pointLight position={[4.45, 1.72, -4.025]} color={LED_BLUE} intensity={0.9} distance={1.8} decay={2} />
+          <Strip
+            position={[4.39, 1.8, -4.025]}
+            size={[0.04, 0.012, 2.8]}
+            color={LED_BLUE}
+          />
+          <pointLight
+            position={[4.45, 1.72, -4.025]}
+            color={LED_BLUE}
+            intensity={0.9}
+            distance={1.8}
+            decay={2}
+          />
 
           {/* Lower shelf (x 4.36-4.6, y 1.51-1.55, z -4.95 to -3.11) */}
-          <Strip position={[4.39, 1.5, -4.03]} size={[0.04, 0.012, 1.8]} color={LED_BLUE} />
-          <pointLight position={[4.45, 1.42, -4.03]} color={LED_BLUE} intensity={0.9} distance={1.8} decay={2} />
+          <Strip
+            position={[4.39, 1.5, -4.03]}
+            size={[0.04, 0.012, 1.8]}
+            color={LED_BLUE}
+          />
+          <pointLight
+            position={[4.45, 1.42, -4.03]}
+            color={LED_BLUE}
+            intensity={0.9}
+            distance={1.8}
+            decay={2}
+          />
         </>
       )}
 
       {BASEBOARD_GLOW && (
-        <Strip position={[4.58, -0.2, -2.475]} size={[0.02, 0.012, 6.8]} color={LED_WARM} intensity={1.6} />
+        <Strip
+          position={[4.58, -0.2, -2.475]}
+          size={[0.02, 0.012, 6.8]}
+          color={LED_WARM}
+          intensity={1.6}
+        />
       )}
 
       {MONITOR_GLOW && (
         // The monitor faces -X, so the glow sits just in front of the screen
-        <pointLight position={[2.7, 1.0, -4.56]} color="#4d7cff" intensity={0.8} distance={1.6} decay={2} />
+        <pointLight
+          position={[2.7, 1.0, -4.56]}
+          color="#4d7cff"
+          intensity={0.8}
+          distance={1.6}
+          decay={2}
+        />
       )}
     </>
   );

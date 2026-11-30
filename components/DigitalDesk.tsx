@@ -11,7 +11,12 @@ import {
 import * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Environment } from "@react-three/drei";
-import { EffectComposer, Bloom, Vignette, ToneMapping } from "@react-three/postprocessing";
+import {
+  EffectComposer,
+  Bloom,
+  Vignette,
+  ToneMapping,
+} from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 
 import DeskSetup, { type ScreenId } from "./objects/DeskSetup";
@@ -26,7 +31,9 @@ import CameraRig, {
 
 export default function DigitalDesk() {
   const [focus, setFocus] = useState<ScreenId | null>(null);
-  const [screens, setScreens] = useState<Partial<Record<ScreenId, ScreenFrame>>>({});
+  const [screens, setScreens] = useState<
+    Partial<Record<ScreenId, ScreenFrame>>
+  >({});
   const controlsRef = useRef<OrbitControlsImpl>(null);
 
   // The sun shines from outside the window wall into the room
@@ -40,8 +47,10 @@ export default function DigitalDesk() {
   const handleBlur = useCallback(() => setFocus(null), []);
   const handleScreen = useCallback(
     (id: ScreenId, frame: ScreenFrame) =>
-      setScreens((prev) => (prev[id] === frame ? prev : { ...prev, [id]: frame })),
-    []
+      setScreens((prev) =>
+        prev[id] === frame ? prev : { ...prev, [id]: frame },
+      ),
+    [],
   );
 
   // Esc also goes back
@@ -54,7 +63,7 @@ export default function DigitalDesk() {
   }, []);
 
   const focused = focus !== null;
-  const target = focus ? screens[focus] ?? null : null;
+  const target = focus ? (screens[focus] ?? null) : null;
   const hasScreens = Object.keys(screens).length > 0;
 
   return (
@@ -115,7 +124,11 @@ export default function DigitalDesk() {
         </mesh>
 
         {/* VERY FAINT COOL FILL so shadows are not pure black */}
-        <directionalLight position={[6, 4, -2]} intensity={0.12} color="#8FA8FF" />
+        <directionalLight
+          position={[6, 4, -2]}
+          intensity={0.12}
+          color="#8FA8FF"
+        />
 
         {/* LED STRIPS + MONITOR GLOW */}
         <RoomLights />
@@ -154,7 +167,12 @@ export default function DigitalDesk() {
 
         {/* LOOK: glow on bright lights, dark edges, filmic colours */}
         <EffectComposer multisampling={0}>
-          <Bloom intensity={0.9} luminanceThreshold={0.9} luminanceSmoothing={0.25} mipmapBlur />
+          <Bloom
+            intensity={0.9}
+            luminanceThreshold={0.9}
+            luminanceSmoothing={0.25}
+            mipmapBlur
+          />
           <Vignette eskil={false} offset={0.25} darkness={0.75} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>

@@ -9,18 +9,18 @@ import { useFrame } from "@react-three/fiber";
 // =====================================
 
 const LIGHT_COLOR = "#FFB45E";
-const SPOT_INTENSITY = 3;     // light cast down onto the desk
-const GLOW_INTENSITY = 0.6;   // soft light around the shade
-const SPOT_ANGLE = Math.PI / 3;
-const SPOT_PENUMBRA = 0.8;
-const LIGHT_DROP = 0.55;      // how far below the bulb the cone reaches (target)
-const TURN_ON_SPEED = 9;      // higher = faster fade
+const SPOT_INTENSITY = 5; // light cast onto the table
+const GLOW_INTENSITY = 0.6; // soft light around the shade
+const SPOT_ANGLE = 1.1; // wide cone so it covers the whole table
+const SPOT_PENUMBRA = 0.9;
+const AIM: [number, number, number] = [3.17, 0.75, -4.0]; // centre of the table
+const TURN_ON_SPEED = 9; // higher = faster fade
 
 // How much the glowing parts are boosted when the lamp is on.
 const EMISSIVE_BOOST: Record<string, number> = {
-  lamp: 5,           // the bulb
-  LampWire: 3,       // the filament
-  PlafondInnter: 4,  // inside of the shade
+  lamp: 5, // the bulb
+  LampWire: 3, // the filament
+  PlafondInnter: 4, // inside of the shade
 };
 
 // =====================================
@@ -146,7 +146,7 @@ export default function Lamp({
 
   return (
     <>
-      <primitive object={target} position={[x, y - LIGHT_DROP, z]} />
+      <primitive object={target} position={AIM} />
 
       <spotLight
         ref={spotRef}

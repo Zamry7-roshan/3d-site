@@ -27,7 +27,7 @@ export default function DeskSetup({
 }: DeskSetupProps) {
   const { scene } = useGLTF("/models/Complete_Desk_Setup.glb");
 
-  // Night theme: lamp starts ON (change to false to start off)
+  // Night scene: lamp starts ON (change to false to start off)
   const [lampOn, setLampOn] = useState(true);
   const [lampHover, setLampHover] = useState(false);
 
@@ -38,20 +38,14 @@ export default function DeskSetup({
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
 
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const mats = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material];
         const isGlass = mats.some((m) => m.name === "Glass_Crystal");
 
         // Glass and the skyline picture must NOT cast shadows,
         // otherwise they would block the light coming through the window.
         mesh.castShadow = !isGlass && !mesh.name.startsWith("city_");
-
-        // Invisible ceiling: draws nothing, but stops light coming in over the top of the walls.
-        if (mesh.name === "room_ceiling") {
-          mats.forEach((m) => {
-            m.colorWrite = false;
-            m.depthWrite = false;
-          });
-        }
 
         // Show the skyline photo with its real colours.
         if (mesh.name === "city_backdrop") {
