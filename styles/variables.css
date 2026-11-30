@@ -1,0 +1,167 @@
+/* ==========================================
+   GLOBAL DESIGN VARIABLES
+   Fuel House UI System
+========================================== */
+
+:root {
+
+  /* ==========================
+     Colors
+  ========================== */
+
+  --background: #ffffff;
+  --foreground: #111111;
+
+  --primary: #16a34a;
+  --primary-light: #22c55e;
+  --primary-dark: #15803d;
+
+  --secondary: #0f172a;
+
+  --muted: #737373;
+  --border: #e5e5e5;
+
+  --surface: #f8fafc;
+  --card: #ffffff;
+
+
+  /* ==========================
+     Typography
+  ========================== */
+
+  --font-sans:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+
+  --font-heading:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+
+
+  /* ==========================
+     Font Sizes
+  ========================== */
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  --text-6xl: 3.75rem;
+
+
+  /* ==========================
+     Spacing
+  ========================== */
+
+  --container-width: 1280px;
+
+  --section-padding:
+    clamp(4rem, 8vw, 8rem);
+
+  --page-padding:
+    clamp(1.25rem, 4vw, 3rem);
+
+
+  /* ==========================
+     Border Radius
+  ========================== */
+
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+  --radius-full: 9999px;
+
+
+  /* ==========================
+     Shadows
+  ========================== */
+
+  --shadow-sm:
+    0 1px 2px rgba(0,0,0,0.05);
+
+  --shadow-md:
+    0 10px 30px rgba(0,0,0,0.08);
+
+  --shadow-lg:
+    0 25px 50px rgba(0,0,0,0.12);
+
+
+  /* ==========================
+     Animation
+  ========================== */
+
+  --transition-fast:
+    200ms cubic-bezier(0.22,1,0.36,1);
+
+  --transition-base:
+    400ms cubic-bezier(0.22,1,0.36,1);
+
+  --transition-slow:
+    700ms cubic-bezier(0.22,1,0.36,1);
+
+
+  /* ==========================
+     Z Index
+  ========================== */
+
+  --z-base: 1;
+  --z-header: 50;
+  --z-overlay: 100;
+  --z-modal: 200;
+
+
+  /* ==========================
+     Gradients
+  ========================== */
+
+  --gradient-primary:
+    linear-gradient(
+      135deg,
+      #16a34a,
+      #84cc16
+    );
+
+  --gradient-dark:
+    linear-gradient(
+      135deg,
+      #111111,
+      #262626
+    );
+
+
+  /* ==========================
+     Blur
+  ========================== */
+
+  --blur-sm: 8px;
+  --blur-md: 16px;
+  --blur-lg: 32px;
+}
+
+
+/* ==========================
+   Dark Mode Variables
+========================== */
+
+.dark {
+
+  --background: #0a0a0a;
+  --foreground: #ffffff;
+
+  --surface: #111111;
+  --card: #171717;
+
+  --border: #262626;
+
+  --muted: #a3a3a3;
+}

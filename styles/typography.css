@@ -1,0 +1,166 @@
+/* ==========================================
+   TYPOGRAPHY SYSTEM
+   Fuel House UI System
+========================================== */
+
+
+/* Base Typography */
+
+html {
+  font-family:
+    var(--font-sans),
+    Inter,
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+body {
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+
+/* Headings */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: inherit;
+}
+
+
+/* Hero Heading */
+
+.heading-hero {
+  font-size: clamp(3rem, 7vw, 7rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+}
+
+
+/* Section Heading */
+
+.heading-section {
+  font-size: clamp(2rem, 4vw, 4rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+
+
+/* Card Heading */
+
+.heading-card {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+
+/* Large Numbers */
+
+.display-number {
+  font-size: clamp(4rem, 10vw, 10rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.08em;
+}
+
+
+/* Body Text */
+
+.text-large {
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+  line-height: 1.7;
+}
+
+
+.text-body {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+
+.text-small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+
+/* Labels */
+
+.text-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+
+/* Gradient Text */
+
+.text-gradient {
+  background: linear-gradient(
+    90deg,
+    #16a34a,
+    #22c55e,
+    #84cc16
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  color: transparent;
+}
+
+
+/* Text Balance */
+
+.text-balance {
+  text-wrap: balance;
+}
+
+
+/* Text Animation Wrapper */
+
+.text-mask {
+  overflow: hidden;
+}
+
+
+/* Elegant Paragraph */
+
+.text-muted {
+  color: rgb(115 115 115);
+  max-width: 65ch;
+}
+
+
+/* Responsive Typography */
+
+@media (max-width: 768px) {
+  .heading-hero {
+    letter-spacing: -0.04em;
+  }
+
+  .heading-section {
+    letter-spacing: -0.03em;
+  }
+}
+
+
+/* Selection */
+
+::selection {
+  background: #16a34a;
+  color: white;
+}

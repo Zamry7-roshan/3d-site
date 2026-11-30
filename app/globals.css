@@ -1,0 +1,846 @@
+@import "tailwindcss";
+
+/* =========================================================
+   FUEL HOUSE NEON BLUE DESIGN SYSTEM
+========================================================= */
+
+:root {
+
+  --background:#05070b;
+
+  --foreground:#ffffff;
+
+
+  /* Neon Blue Accent */
+
+  --primary:#00e5ff;
+
+  --primary-dark:#008cff;
+
+
+  /* Dark Surfaces */
+
+  --secondary:#11151c;
+
+
+  /* Borders */
+
+  --border:rgba(0,229,255,.15);
+
+
+  /* Text */
+
+  --text-muted:#9ca3af;
+
+
+  /* Cards */
+
+  --card:#0d1117;
+
+
+  --radius:24px;
+
+
+  --transition:.35s cubic-bezier(.22,.61,.36,1);
+
+
+  --container:1440px;
+
+
+  --navbar-height:90px;
+
+}
+
+
+
+/* =========================================================
+   RESET
+========================================================= */
+
+
+*,
+*::before,
+*::after{
+
+  box-sizing:border-box;
+
+}
+
+
+
+html{
+
+  scroll-behavior:smooth;
+
+  overflow-x:hidden;
+
+}
+
+
+
+body{
+
+  margin:0;
+
+  background:var(--background);
+
+  color:var(--foreground);
+
+  font-family:var(--font-inter),Arial,sans-serif;
+
+  overflow-x:hidden;
+
+  -webkit-font-smoothing:antialiased;
+
+  text-rendering:optimizeLegibility;
+
+}
+
+
+
+
+img,
+video{
+
+  max-width:100%;
+
+  display:block;
+
+}
+
+
+
+a{
+
+  text-decoration:none;
+
+  color:inherit;
+
+}
+
+
+
+button{
+
+  border:none;
+
+  background:none;
+
+  cursor:pointer;
+
+}
+
+
+
+
+/* =========================================================
+   TYPOGRAPHY
+========================================================= */
+
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6{
+
+  margin:0;
+
+  font-family:var(--font-bebas),sans-serif;
+
+  font-weight:400;
+
+  letter-spacing:.03em;
+
+  text-transform:uppercase;
+
+}
+
+
+
+p{
+
+  margin:0;
+
+  color:var(--text-muted);
+
+  line-height:1.8;
+
+}
+
+
+
+
+/* =========================================================
+   MAIN CONTAINER
+========================================================= */
+
+
+.container{
+
+  width:min(
+    calc(100% - 80px),
+    var(--container)
+  );
+
+  margin-inline:auto;
+
+}
+
+
+
+
+
+/* =========================================================
+   SECTIONS
+========================================================= */
+
+
+.section{
+
+  position:relative;
+
+  padding:140px 0;
+
+}
+
+
+
+.section-title{
+
+  font-size:clamp(
+    3rem,
+    7vw,
+    7rem
+  );
+
+  line-height:.9;
+
+}
+
+
+
+.section-subtitle{
+
+  max-width:650px;
+
+  margin-top:25px;
+
+  font-size:1.1rem;
+
+}
+
+
+
+
+
+/* =========================================================
+   HERO
+========================================================= */
+
+
+.hero-title{
+
+  font-family:var(--font-bebas);
+
+  font-size:clamp(
+    5rem,
+    12vw,
+    11rem
+  );
+
+  line-height:.85;
+
+  letter-spacing:.02em;
+
+}
+
+
+
+.hero-text{
+
+  max-width:620px;
+
+  margin-top:30px;
+
+  font-size:1.15rem;
+
+}
+
+
+
+
+
+/* =========================================================
+   GLASS
+========================================================= */
+
+
+.glass{
+
+  background:
+  rgba(255,255,255,.05);
+
+
+  backdrop-filter:blur(20px);
+
+
+  -webkit-backdrop-filter:blur(20px);
+
+
+  border:
+
+  1px solid rgba(0,229,255,.15);
+
+
+  border-radius:var(--radius);
+
+}
+
+
+
+
+
+/* =========================================================
+   NEON GLOW
+========================================================= */
+
+
+.glow{
+
+
+  box-shadow:
+
+
+  0 0 40px rgba(0,229,255,.25),
+
+
+  0 0 100px rgba(0,140,255,.15);
+
+
+}
+
+
+
+
+
+/* =========================================================
+   BUTTON SYSTEM
+========================================================= */
+
+
+.btn{
+
+  display:inline-flex;
+
+  align-items:center;
+
+  justify-content:center;
+
+  gap:12px;
+
+  height:58px;
+
+  padding:0 35px;
+
+  border-radius:999px;
+
+  font-weight:600;
+
+  transition:var(--transition);
+
+}
+
+
+
+
+.btn-primary{
+
+
+  background:var(--primary);
+
+
+  color:#000;
+
+
+}
+
+
+
+
+.btn-primary:hover{
+
+
+  transform:translateY(-5px);
+
+
+
+  box-shadow:
+
+
+  0 20px 60px rgba(0,229,255,.45);
+
+
+}
+
+
+
+
+
+.btn-outline{
+
+
+  border:
+
+
+  1px solid rgba(255,255,255,.2);
+
+
+}
+
+
+
+
+.btn-outline:hover{
+
+
+  background:white;
+
+
+  color:black;
+
+
+}
+
+
+
+
+
+/* =========================================================
+   CARDS
+========================================================= */
+
+
+.card{
+
+
+  background:var(--card);
+
+
+  border-radius:var(--radius);
+
+
+  border:
+
+
+  1px solid rgba(255,255,255,.06);
+
+
+  overflow:hidden;
+
+
+  transition:var(--transition);
+
+
+}
+
+
+
+
+
+.card:hover{
+
+
+  transform:translateY(-10px);
+
+
+
+  border-color:
+
+
+  rgba(0,229,255,.45);
+
+
+
+  box-shadow:
+
+
+  0 20px 60px rgba(0,229,255,.12);
+
+
+}
+
+
+
+
+
+
+
+/* =========================================================
+   GRID SYSTEM
+========================================================= */
+
+
+.grid-2{
+
+  display:grid;
+
+  grid-template-columns:repeat(2,1fr);
+
+  gap:60px;
+
+}
+
+
+
+.grid-3{
+
+  display:grid;
+
+  grid-template-columns:repeat(3,1fr);
+
+  gap:35px;
+
+}
+
+
+
+.grid-4{
+
+  display:grid;
+
+  grid-template-columns:repeat(4,1fr);
+
+  gap:25px;
+
+}
+
+
+
+
+
+/* =========================================================
+   BACKGROUND EFFECTS
+========================================================= */
+
+
+.bg-radial{
+
+
+  position:absolute;
+
+
+  inset:0;
+
+
+  pointer-events:none;
+
+
+
+  background:
+
+
+
+  radial-gradient(
+
+    circle at top left,
+
+    rgba(0,229,255,.18),
+
+    transparent 40%
+
+  ),
+
+
+
+  radial-gradient(
+
+    circle at bottom right,
+
+    rgba(0,140,255,.12),
+
+    transparent 40%
+
+  );
+
+
+}
+
+
+
+
+
+/* =========================================================
+   SCROLLBAR
+========================================================= */
+
+
+::-webkit-scrollbar{
+
+  width:8px;
+
+}
+
+
+
+::-webkit-scrollbar-track{
+
+  background:#05070b;
+
+}
+
+
+
+::-webkit-scrollbar-thumb{
+
+
+  background:#334155;
+
+
+  border-radius:20px;
+
+
+}
+
+
+
+::-webkit-scrollbar-thumb:hover{
+
+
+  background:var(--primary);
+
+
+}
+
+
+
+
+
+
+
+/* =========================================================
+   SELECTION
+========================================================= */
+
+
+::selection{
+
+
+  background:var(--primary);
+
+
+  color:#000;
+
+
+}
+
+
+
+
+
+
+
+/* =========================================================
+   ANIMATION STATES
+========================================================= */
+
+
+.fade-up{
+
+  opacity:0;
+
+  transform:translateY(40px);
+
+}
+
+
+
+.fade-in{
+
+  opacity:0;
+
+}
+
+
+
+.scale-in{
+
+  opacity:0;
+
+  transform:scale(.9);
+
+}
+
+
+
+
+
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+
+@media(max-width:1200px){
+
+
+.container{
+
+
+ width:calc(100% - 60px);
+
+
+}
+
+
+
+.grid-4{
+
+
+ grid-template-columns:repeat(2,1fr);
+
+
+}
+
+
+}
+
+
+
+
+
+
+
+@media(max-width:992px){
+
+
+.section{
+
+
+ padding:100px 0;
+
+
+}
+
+
+
+
+.grid-2,
+.grid-3{
+
+
+ grid-template-columns:1fr;
+
+
+}
+
+
+
+
+.hero-title{
+
+
+ font-size:5rem;
+
+
+}
+
+
+}
+
+
+
+
+
+
+
+@media(max-width:768px){
+
+
+.container{
+
+
+ width:calc(100% - 40px);
+
+
+}
+
+
+
+
+.section{
+
+
+ padding:80px 0;
+
+
+}
+
+
+
+
+.hero-title{
+
+
+ font-size:4rem;
+
+
+}
+
+
+
+
+.section-title{
+
+
+ font-size:3.2rem;
+
+
+}
+
+
+
+
+.btn{
+
+
+ width:100%;
+
+
+}
+
+
+}
+
+
+
+
+
+
+
+@media(max-width:480px){
+
+
+.hero-title{
+
+
+ font-size:3.2rem;
+
+
+}
+
+
+
+
+.section-title{
+
+
+ font-size:2.8rem;
+
+
+}
+
+
+}
