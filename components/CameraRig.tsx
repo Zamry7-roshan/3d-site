@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -263,8 +262,11 @@ export default function CameraRig({
             controls.target
           );
 
+        // FIX: this used to be Math.max(0.5, ...). Small screens such as the
+        // radio sit closer than 0.5, so the camera was pushed back out after
+        // the zoom. The floor is now tiny, so any screen size works.
         controls.minDistance = Math.max(
-          0.5,
+          0.05,
           focusDistance * 0.5
         );
 

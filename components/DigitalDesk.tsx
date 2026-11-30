@@ -11,17 +11,12 @@ import {
 import * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Environment } from "@react-three/drei";
-import {
-  EffectComposer,
-  Bloom,
-  Vignette,
-  ToneMapping,
-} from "@react-three/postprocessing";
+import { EffectComposer, Bloom, Vignette, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 
 import DeskSetup, { type ScreenId } from "./objects/DeskSetup";
 import type { ScreenFrame } from "./objects/Monitor";
-import RoomLights from "./objects/RoomLights";
+import LightShafts, { MOON_POSITION, MOON_TARGET } from "./objects/LightShafts";
 import CameraRig, {
   HOME_POSITION,
   HOME_TARGET,
@@ -31,15 +26,13 @@ import CameraRig, {
 
 export default function DigitalDesk() {
   const [focus, setFocus] = useState<ScreenId | null>(null);
-  const [screens, setScreens] = useState<
-    Partial<Record<ScreenId, ScreenFrame>>
-  >({});
+  const [screens, setScreens] = useState<Partial<Record<ScreenId, ScreenFrame>>>({});
   const controlsRef = useRef<OrbitControlsImpl>(null);
 
-  // The sun shines from outside the window wall into the room
+  // The moon shines from outside the window wall into the room
   const sunTarget = useMemo(() => {
     const t = new THREE.Object3D();
-    t.position.set(2.2, 0.3, -3.5);
+    t.position.set(...MOON_TARGET);
     return t;
   }, []);
 
@@ -47,10 +40,8 @@ export default function DigitalDesk() {
   const handleBlur = useCallback(() => setFocus(null), []);
   const handleScreen = useCallback(
     (id: ScreenId, frame: ScreenFrame) =>
-      setScreens((prev) =>
-        prev[id] === frame ? prev : { ...prev, [id]: frame },
-      ),
-    [],
+      setScreens((prev) => (prev[id] === frame ? prev : { ...prev, [id]: frame })),
+    []
   );
 
   // Esc also goes back
@@ -63,7 +54,7 @@ export default function DigitalDesk() {
   }, []);
 
   const focused = focus !== null;
-  const target = focus ? (screens[focus] ?? null) : null;
+  const target = focus ? screens[focus] ?? null : null;
   const hasScreens = Object.keys(screens).length > 0;
 
   return (
@@ -73,7 +64,7 @@ export default function DigitalDesk() {
         camera={{
           position: HOME_POSITION,
           fov: 36,
-          near: 0.1,
+          near: 0.05, // small, so the camera can get close to the radio screen
           far: 100,
         }}
         dpr={[1, 1.25]}
@@ -86,6 +77,11 @@ export default function DigitalDesk() {
           toneMapping: THREE.NoToneMapping,
         }}
         performance={{ min: 0.6, max: 1, debounce: 200 }}
+        // PERF: nothing in the scene moves, so the shadow map is drawn only when
+        // asked (DeskSetup requests it once after load and when the lamp toggles).
+        onCreated={({ gl }) => {
+          gl.shadowMap.autoUpdate = false;
+        }}
         // Clicking empty space while zoomed in = go back
         onPointerMissed={handleBlur}
       >
@@ -97,12 +93,13 @@ export default function DigitalDesk() {
         <hemisphereLight args={["#46589a", "#1b1426", 0.4]} />
 
         {/* MOONLIGHT - ONLY THROUGH THE WINDOW
-            The walls cast shadows, so the light only gets in through the window opening. */}
+            The walls cast shadows, so the light only gets in through the window opening
+            (and the window bars draw shadow stripes on the floor and wall). */}
         <primitive object={sunTarget} />
         <directionalLight
-          position={[-1.8, 5.3, -12.5]}
+          position={MOON_POSITION}
           target={sunTarget}
-          intensity={2.8}
+          intensity={3.2}
           color="#7f9bff"
           castShadow
           shadow-mapSize-width={2048}
@@ -117,11 +114,19 @@ export default function DigitalDesk() {
           shadow-normalBias={0.03}
         />
 
-        {/* INVISIBLE ROOF: draws nothing, but stops the moonlight coming in over the top of the walls */}
-        <mesh position={[-1.6, 2.95, -2.44]} castShadow>
-          <boxGeometry args={[12.8, 0.05, 6.9]} />
+        {/* INVISIBLE LIGHT BLOCKERS: they draw nothing, they only stop moonlight
+            from sneaking in over the top of the walls or around the end of the window wall. */}
+        <mesh position={[0.6, 5.07, -2.4]} castShadow>
+          <boxGeometry args={[8.4, 0.1, 7.1]} />
           <meshBasicMaterial colorWrite={false} depthWrite={false} />
         </mesh>
+        <mesh position={[-8.8, 2.8, -5.975]} castShadow>
+          <boxGeometry args={[10.4, 6.4, 0.15]} />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} />
+        </mesh>
+
+        {/* VISIBLE MOON BEAMS + DUST */}
+        <LightShafts />
 
         {/* VERY FAINT COOL FILL so shadows are not pure black */}
         <directionalLight
@@ -129,9 +134,6 @@ export default function DigitalDesk() {
           intensity={0.12}
           color="#8FA8FF"
         />
-
-        {/* LED STRIPS + MONITOR GLOW */}
-        <RoomLights />
 
         {/* ENVIRONMENT (low, only for reflections) */}
         <Environment preset="night" environmentIntensity={0.25} />
@@ -167,12 +169,7 @@ export default function DigitalDesk() {
 
         {/* LOOK: glow on bright lights, dark edges, filmic colours */}
         <EffectComposer multisampling={0}>
-          <Bloom
-            intensity={0.9}
-            luminanceThreshold={0.9}
-            luminanceSmoothing={0.25}
-            mipmapBlur
-          />
+          <Bloom intensity={0.9} luminanceThreshold={0.9} luminanceSmoothing={0.25} mipmapBlur />
           <Vignette eskil={false} offset={0.25} darkness={0.75} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>
@@ -208,7 +205,7 @@ export default function DigitalDesk() {
         <p className="pointer-events-none absolute inset-x-0 bottom-[2.2vh] text-center text-sm text-white/70">
           {focused
             ? "Click outside the screen or press Esc to go back"
-            : "Click the monitor, laptop or phone to explore"}
+            : "Click the monitor, laptop, phone or radio to explore"}
         </p>
       )}
     </div>

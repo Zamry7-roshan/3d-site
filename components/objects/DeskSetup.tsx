@@ -2,21 +2,30 @@
 
 import { useEffect, useState } from "react";
 import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
 import { useGLTF, useCursor } from "@react-three/drei";
 
 import Monitor from "./Monitor";
 import Laptop from "./Laptop";
 import Phone from "./Phone";
 import Lamp, { isLampObject } from "./Lamp";
+import { RadioDisplay, isRadioObject, useRadioPlayer } from "./Radio";
+import WallPictures from "./WallPictures";
 import type { ScreenFrame } from "./Monitor";
 
-export type ScreenId = "monitor" | "laptop" | "phone";
+export type ScreenId = "monitor" | "laptop" | "phone" | "radio";
 
 interface DeskSetupProps {
   focus: ScreenId | null;
   onFocus: (id: ScreenId) => void;
   onBlur: () => void;
   onScreen: (id: ScreenId, frame: ScreenFrame) => void;
+}
+
+// Asks three.js to redraw the (frozen) shadow map once.
+// Kept outside the component so the React lint rule allows it.
+function refreshShadows(renderer: THREE.WebGLRenderer) {
+  renderer.shadowMap.needsUpdate = true;
 }
 
 export default function DeskSetup({
@@ -26,12 +35,15 @@ export default function DeskSetup({
   onScreen,
 }: DeskSetupProps) {
   const { scene } = useGLTF("/models/Complete_Desk_Setup.glb");
+  const gl = useThree((s) => s.gl);
 
   // Night scene: lamp starts ON (change to false to start off)
   const [lampOn, setLampOn] = useState(true);
-  const [lampHover, setLampHover] = useState(false);
+  const [hot, setHot] = useState(false); // pointer is over the lamp or the radio
 
-  useCursor(lampHover);
+  const radio = useRadioPlayer();
+
+  useCursor(hot);
 
   useEffect(() => {
     scene.traverse((obj) => {
@@ -54,6 +66,19 @@ export default function DeskSetup({
           });
         }
 
+        // PERF: "transmission" materials make three.js draw the WHOLE scene a second
+        // time every frame (to see through them). Use plain transparency instead.
+        mats.forEach((m) => {
+          const p = m as THREE.MeshPhysicalMaterial;
+          if (p.transmission && p.transmission > 0) {
+            p.transmission = 0;
+            p.transparent = true;
+            p.opacity = 0.35; // tweak: lower = more see-through
+            p.depthWrite = false;
+            p.needsUpdate = true;
+          }
+        });
+
         mesh.receiveShadow = true;
         mesh.frustumCulled = true;
 
@@ -63,7 +88,19 @@ export default function DeskSetup({
     });
 
     scene.updateMatrixWorld(true);
-  }, [scene]);
+
+    // PERF: the shadow map is no longer redrawn every frame (see DigitalDesk.tsx),
+    // so draw it once now, and again shortly after in case lights / textures
+    // finished setting up a moment later.
+    refreshShadows(gl);
+    const t1 = window.setTimeout(() => refreshShadows(gl), 400);
+    const t2 = window.setTimeout(() => refreshShadows(gl), 1500);
+
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [scene, gl]);
 
   return (
     <>
@@ -73,6 +110,15 @@ export default function DeskSetup({
           if (isLampObject(e.object)) {
             e.stopPropagation();
             setLampOn((on) => !on);
+            refreshShadows(gl); // refresh shadows once for the new light state
+            return;
+          }
+
+          // Clicking the radio: first click zooms in, then it plays / pauses the music
+          if (isRadioObject(e.object)) {
+            e.stopPropagation();
+            if (focus !== "radio") onFocus("radio");
+            else radio.toggle();
             return;
           }
 
@@ -82,14 +128,22 @@ export default function DeskSetup({
           onBlur();
         }}
         onPointerOver={(e) => {
-          if (isLampObject(e.object)) setLampHover(true);
+          if (isLampObject(e.object) || isRadioObject(e.object)) setHot(true);
         }}
-        onPointerOut={() => setLampHover(false)}
+        onPointerOut={() => setHot(false)}
       >
         <primitive object={scene} />
       </group>
 
       <Lamp scene={scene} on={lampOn} />
+      <RadioDisplay
+        scene={scene}
+        player={radio}
+        focused={focus === "radio"}
+        onFocus={() => onFocus("radio")}
+        onFrame={(frame) => onScreen("radio", frame)}
+      />
+      <WallPictures scene={scene} />
 
       <Monitor
         scene={scene}
