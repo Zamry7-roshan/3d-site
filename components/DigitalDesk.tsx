@@ -11,7 +11,12 @@ import {
 import * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Environment } from "@react-three/drei";
-import { EffectComposer, Bloom, Vignette, ToneMapping } from "@react-three/postprocessing";
+import {
+  EffectComposer,
+  Bloom,
+  Vignette,
+  ToneMapping,
+} from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 
 import DeskSetup, { type ScreenId } from "./objects/DeskSetup";
@@ -26,7 +31,9 @@ import CameraRig, {
 
 export default function DigitalDesk() {
   const [focus, setFocus] = useState<ScreenId | null>(null);
-  const [screens, setScreens] = useState<Partial<Record<ScreenId, ScreenFrame>>>({});
+  const [screens, setScreens] = useState<
+    Partial<Record<ScreenId, ScreenFrame>>
+  >({});
   const controlsRef = useRef<OrbitControlsImpl>(null);
 
   // The moon shines from outside the window wall into the room
@@ -40,8 +47,10 @@ export default function DigitalDesk() {
   const handleBlur = useCallback(() => setFocus(null), []);
   const handleScreen = useCallback(
     (id: ScreenId, frame: ScreenFrame) =>
-      setScreens((prev) => (prev[id] === frame ? prev : { ...prev, [id]: frame })),
-    []
+      setScreens((prev) =>
+        prev[id] === frame ? prev : { ...prev, [id]: frame },
+      ),
+    [],
   );
 
   // Esc also goes back
@@ -54,11 +63,15 @@ export default function DigitalDesk() {
   }, []);
 
   const focused = focus !== null;
-  const target = focus ? screens[focus] ?? null : null;
+  const target = focus ? (screens[focus] ?? null) : null;
   const hasScreens = Object.keys(screens).length > 0;
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-[#05070f]">
+    <div
+      className="relative h-screen w-full overflow-hidden bg-[#05070f]"
+      // no right-click menu
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <Canvas
         shadows="soft"
         camera={{
@@ -90,7 +103,7 @@ export default function DigitalDesk() {
 
         {/* MIDNIGHT BLUE ROOM LIGHT */}
         <ambientLight intensity={0.3} color="#34406e" />
-        <hemisphereLight args={["#46589a", "#1b1426", 0.4]} />
+        <hemisphereLight args={["#46589a", "#1b1426", 1]} />
 
         {/* MOONLIGHT - ONLY THROUGH THE WINDOW
             The walls cast shadows, so the light only gets in through the window opening
@@ -136,7 +149,7 @@ export default function DigitalDesk() {
         />
 
         {/* ENVIRONMENT (low, only for reflections) */}
-        <Environment preset="night" environmentIntensity={0.25} />
+        <Environment preset="night" environmentIntensity={0.15} />
 
         {/* DESK + ROOM + MONITOR + LAPTOP + PHONE + LAMP */}
         <Suspense fallback={null}>
@@ -148,12 +161,14 @@ export default function DigitalDesk() {
           />
         </Suspense>
 
-        {/* CAMERA */}
+        {/* CAMERA: small left/right and up/down turn, no right-click panning */}
         <OrbitControls
           ref={controlsRef}
           makeDefault
           minDistance={ORBIT_LIMITS.minDistance}
           maxDistance={ORBIT_LIMITS.maxDistance}
+          minAzimuthAngle={ORBIT_LIMITS.minAzimuthAngle}
+          maxAzimuthAngle={ORBIT_LIMITS.maxAzimuthAngle}
           minPolarAngle={ORBIT_LIMITS.minPolarAngle}
           maxPolarAngle={ORBIT_LIMITS.maxPolarAngle}
           target={HOME_TARGET}
@@ -161,15 +176,19 @@ export default function DigitalDesk() {
           dampingFactor={0.08}
           rotateSpeed={0.7}
           zoomSpeed={0.8}
-          panSpeed={0.7}
-          enablePan
+          enablePan={false}
         />
 
         <CameraRig target={target} controlsRef={controlsRef} />
 
         {/* LOOK: glow on bright lights, dark edges, filmic colours */}
         <EffectComposer multisampling={0}>
-          <Bloom intensity={0.9} luminanceThreshold={0.9} luminanceSmoothing={0.25} mipmapBlur />
+          <Bloom
+            intensity={0.9}
+            luminanceThreshold={0.9}
+            luminanceSmoothing={0.25}
+            mipmapBlur
+          />
           <Vignette eskil={false} offset={0.25} darkness={0.75} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>

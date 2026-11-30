@@ -23,7 +23,7 @@ const FLOOR_Y = -0.33;
 
 // ---- tweak the look here ----
 const BEAM_COLOR = "#8fa8ff";
-const BEAM_OPACITY = 0.2; // 0 = invisible, higher = stronger beams
+const BEAM_OPACITY = 0.04; // 0 = invisible, higher = stronger beams
 const DUST_COUNT = 70;
 
 const VERTEX = /* glsl */ `
@@ -97,7 +97,10 @@ function buildBeams(): THREE.BufferGeometry[] {
       }
 
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      g.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(positions, 3),
+      );
       g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
       geometries.push(g);
     }

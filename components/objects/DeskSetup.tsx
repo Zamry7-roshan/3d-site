@@ -11,6 +11,7 @@ import Phone from "./Phone";
 import Lamp, { isLampObject } from "./Lamp";
 import { RadioDisplay, isRadioObject, useRadioPlayer } from "./Radio";
 import WallPictures from "./WallPictures";
+import Hotspots from "./Hotspots";
 import type { ScreenFrame } from "./Monitor";
 
 export type ScreenId = "monitor" | "laptop" | "phone" | "radio";
@@ -38,12 +39,17 @@ export default function DeskSetup({
   const gl = useThree((s) => s.gl);
 
   // Night scene: lamp starts ON (change to false to start off)
-  const [lampOn, setLampOn] = useState(true);
+  const [lampOn, setLampOn] = useState(false);
   const [hot, setHot] = useState(false); // pointer is over the lamp or the radio
 
   const radio = useRadioPlayer();
 
   useCursor(hot);
+
+  const toggleLamp = () => {
+    setLampOn((on) => !on);
+    refreshShadows(gl); // refresh shadows once for the new light state
+  };
 
   useEffect(() => {
     scene.traverse((obj) => {
@@ -109,8 +115,7 @@ export default function DeskSetup({
           // Clicking the lamp toggles the light (no camera move)
           if (isLampObject(e.object)) {
             e.stopPropagation();
-            setLampOn((on) => !on);
-            refreshShadows(gl); // refresh shadows once for the new light state
+            toggleLamp();
             return;
           }
 
@@ -144,6 +149,16 @@ export default function DeskSetup({
         onFrame={(frame) => onScreen("radio", frame)}
       />
       <WallPictures scene={scene} />
+
+      {/* Floating diamonds: they show what can be clicked (hidden while zoomed in) */}
+      <Hotspots
+        scene={scene}
+        visible={focus === null}
+        onSelect={(id) => {
+          if (id === "lamp") toggleLamp();
+          else onFocus(id);
+        }}
+      />
 
       <Monitor
         scene={scene}

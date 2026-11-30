@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  type ElementRef,
-  type RefObject,
-} from "react";
+import { useEffect, useRef, type ElementRef, type RefObject } from "react";
 
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -27,12 +22,30 @@ export const HOME_TARGET: [number, number, number] = [3.2, 1.0, -3.9];
 // ORBIT LIMITS
 // =====================================
 
-export const ORBIT_LIMITS = {
-  minDistance: 5,
-  maxDistance: 18,
+// HOW FAR THE VISITOR CAN TURN AWAY FROM THE HOME VIEW (change these two numbers)
+const TURN_LEFT_RIGHT_DEG = 12; // each side (was 20)
+const TURN_UP_DOWN_DEG = 8; // each way
 
-  minPolarAngle: 0.35,
-  maxPolarAngle: Math.PI / 2,
+// angles and distance of the home view, worked out from HOME_POSITION and HOME_TARGET
+const homeOffset = new THREE.Vector3(
+  HOME_POSITION[0] - HOME_TARGET[0],
+  HOME_POSITION[1] - HOME_TARGET[1],
+  HOME_POSITION[2] - HOME_TARGET[2],
+);
+const homeDistance = homeOffset.length();
+const homeAzimuth = Math.atan2(homeOffset.x, homeOffset.z);
+const homePolar = Math.acos(homeOffset.y / homeDistance);
+const toRad = THREE.MathUtils.degToRad;
+
+export const ORBIT_LIMITS = {
+  minDistance: 5, // zoom in: unchanged
+  maxDistance: homeDistance, // zoom out stops at the starting position
+
+  minAzimuthAngle: homeAzimuth - toRad(TURN_LEFT_RIGHT_DEG),
+  maxAzimuthAngle: homeAzimuth + toRad(TURN_LEFT_RIGHT_DEG),
+
+  minPolarAngle: homePolar - toRad(TURN_UP_DOWN_DEG),
+  maxPolarAngle: homePolar + toRad(TURN_UP_DOWN_DEG),
 };
 
 // =====================================
@@ -76,21 +89,14 @@ interface Tween {
 // =====================================
 
 const easeInOutCubic = (t: number) =>
-  t < 0.5
-    ? 4 * t * t * t
-    : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 // =====================================
 // CAMERA RIG
 // =====================================
 
-export default function CameraRig({
-  target,
-  controlsRef,
-}: CameraRigProps) {
-  const camera = useThree(
-    (state) => state.camera
-  ) as THREE.PerspectiveCamera;
+export default function CameraRig({ target, controlsRef }: CameraRigProps) {
+  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
 
   const tween = useRef<Tween | null>(null);
 
@@ -120,59 +126,38 @@ export default function CameraRig({
       hasFocusedBefore.current = true;
 
       // Calculate distance needed to fit the screen.
-      const tanHalf = Math.tan(
-        THREE.MathUtils.degToRad(camera.fov) / 2
-      );
+      const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
 
-      const fitHeight =
-        target.height / 2 / tanHalf;
+      const fitHeight = target.height / 2 / tanHalf;
 
-      const fitWidth =
-        target.width / 2 /
-        (tanHalf * camera.aspect);
+      const fitWidth = target.width / 2 / (tanHalf * camera.aspect);
 
-      const distance =
-        Math.max(fitHeight, fitWidth) *
-        FOCUS_MARGIN;
+      const distance = Math.max(fitHeight, fitWidth) * FOCUS_MARGIN;
 
       // Approach the display from its front.
-      const tilt = THREE.MathUtils.degToRad(
-        target.tiltDeg
-      );
+      const tilt = THREE.MathUtils.degToRad(target.tiltDeg);
 
       const direction = target.normal
         .clone()
         .multiplyScalar(Math.cos(tilt))
-        .addScaledVector(
-          target.up,
-          -Math.sin(tilt)
-        )
+        .addScaledVector(target.up, -Math.sin(tilt))
         .normalize();
 
       toTarget = target.center.clone();
 
-      toPosition = target.center
-        .clone()
-        .addScaledVector(direction, distance);
-
+      toPosition = target.center.clone().addScaledVector(direction, distance);
     } else {
       // Return to seated desk camera.
-      toPosition = new THREE.Vector3(
-        ...HOME_POSITION
-      );
+      toPosition = new THREE.Vector3(...HOME_POSITION);
 
-      toTarget = new THREE.Vector3(
-        ...HOME_TARGET
-      );
+      toTarget = new THREE.Vector3(...HOME_TARGET);
     }
 
     // Create camera animation.
     tween.current = {
       t: 0,
 
-      duration: target
-        ? ZOOM_IN_SECONDS
-        : ZOOM_OUT_SECONDS,
+      duration: target ? ZOOM_IN_SECONDS : ZOOM_OUT_SECONDS,
 
       fromPosition: camera.position.clone(),
 
@@ -183,7 +168,8 @@ export default function CameraRig({
       toTarget,
     };
 
-    // Temporarily disable orbit controls.
+    // Temporarily disable orbit controls and open ALL limits,
+    // so the camera can fly to the screen without being stopped.
     controls.enabled = false;
 
     controls.minDistance = 0;
@@ -192,6 +178,8 @@ export default function CameraRig({
     controls.minPolarAngle = 0;
     controls.maxPolarAngle = Math.PI;
 
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
   }, [target, camera, controlsRef]);
 
   // =====================================
@@ -206,27 +194,23 @@ export default function CameraRig({
 
     animation.t = Math.min(
       1,
-      animation.t +
-        Math.min(delta, 0.05) /
-        animation.duration
+      animation.t + Math.min(delta, 0.05) / animation.duration,
     );
 
-    const progress = easeInOutCubic(
-      animation.t
-    );
+    const progress = easeInOutCubic(animation.t);
 
     // Animate camera position.
     camera.position.lerpVectors(
       animation.fromPosition,
       animation.toPosition,
-      progress
+      progress,
     );
 
     // Animate orbit target.
     controls.target.lerpVectors(
       animation.fromTarget,
       animation.toTarget,
-      progress
+      progress,
     );
 
     controls.update();
@@ -238,42 +222,32 @@ export default function CameraRig({
     if (animation.t >= 1) {
       tween.current = null;
 
-      // Return to desk view.
+      // Return to desk view: the small turn limits come back.
       if (!focusedRef.current) {
-        controls.minDistance =
-          ORBIT_LIMITS.minDistance;
+        controls.minDistance = ORBIT_LIMITS.minDistance;
 
-        controls.maxDistance =
-          ORBIT_LIMITS.maxDistance;
+        controls.maxDistance = ORBIT_LIMITS.maxDistance;
 
-        controls.minPolarAngle =
-          ORBIT_LIMITS.minPolarAngle;
+        controls.minPolarAngle = ORBIT_LIMITS.minPolarAngle;
 
-        controls.maxPolarAngle =
-          ORBIT_LIMITS.maxPolarAngle;
+        controls.maxPolarAngle = ORBIT_LIMITS.maxPolarAngle;
+
+        controls.minAzimuthAngle = ORBIT_LIMITS.minAzimuthAngle;
+
+        controls.maxAzimuthAngle = ORBIT_LIMITS.maxAzimuthAngle;
 
         controls.enabled = true;
       }
 
       // Focused screen view.
       if (focusedRef.current) {
-        const focusDistance =
-          camera.position.distanceTo(
-            controls.target
-          );
+        const focusDistance = camera.position.distanceTo(controls.target);
 
-        // FIX: this used to be Math.max(0.5, ...). Small screens such as the
-        // radio sit closer than 0.5, so the camera was pushed back out after
-        // the zoom. The floor is now tiny, so any screen size works.
-        controls.minDistance = Math.max(
-          0.05,
-          focusDistance * 0.5
-        );
+        // Small screens such as the radio sit closer than 0.5, so the floor
+        // here is tiny. Any screen size works.
+        controls.minDistance = Math.max(0.05, focusDistance * 0.5);
 
-        controls.maxDistance = Math.max(
-          10,
-          focusDistance * 2
-        );
+        controls.maxDistance = Math.max(10, focusDistance * 2);
 
         controls.enabled = true;
       }

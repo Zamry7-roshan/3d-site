@@ -12,9 +12,9 @@ import * as THREE from "three";
 // If a file is missing, the original picture stays.
 // =====================================
 export const WALL_PICTURES = [
-  "/pictures/photo-1.jpg",
-  "/pictures/photo-2.jpg",
-  "/pictures/photo-3.jpg",
+  "/images/photo-1.jpg",
+  "/images/photo-2.jpg",
+  "/images/photo-3.jpg",
 ];
 
 const PICTURE_GLOW = 0.35; // 0 = only lit by the room, higher = brighter picture
