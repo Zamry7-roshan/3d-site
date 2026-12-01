@@ -26,6 +26,12 @@ export const PLAYLIST: Track[] = [
 
 const VOLUME = 0.8;
 
+// HOW FAR THE CAMERA STOPS WHEN YOU CLICK THE RADIO
+// The camera now frames the WHOLE radio (knobs and buttons too), not just the
+// small screen. 1 = radio touches the edges of the window.
+// Bigger number = further away (try 1.3 close ... 1.8 far).
+const ZOOM_MARGIN = 1.45;
+
 // The radio screen mesh in the GLB is called "Object_9.004"
 // (three.js may remove the dot, so both spellings are matched)
 const SCREEN_NAME = /^Object_9\.?004$/;
@@ -456,6 +462,21 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
     new THREE.Matrix4().makeBasis(right, up, normal),
   );
 
+  // Size the camera should frame: the whole radio, with some breathing room.
+  // (The display plane below still uses the real screen size.)
+  let frameWidth = width * 2.6;
+  let frameHeight = height * 2.6;
+  const radio = scene.getObjectByName("RADIO");
+  if (radio) {
+    const rs = new THREE.Box3().setFromObject(radio).getSize(new THREE.Vector3());
+    frameWidth =
+      (Math.abs(right.x) * rs.x + Math.abs(right.y) * rs.y + Math.abs(right.z) * rs.z) *
+      ZOOM_MARGIN;
+    frameHeight =
+      (Math.abs(up.x) * rs.x + Math.abs(up.y) * rs.y + Math.abs(up.z) * rs.z) *
+      ZOOM_MARGIN;
+  }
+
   return {
     position: center.clone().addScaledVector(normal, 0.0015),
     quaternion,
@@ -466,8 +487,8 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
       normal: normal.clone(),
       up: up.clone(),
       quaternion: quaternion.clone(),
-      width,
-      height,
+      width: frameWidth,
+      height: frameHeight,
       tiltDeg: 0,
     },
   };

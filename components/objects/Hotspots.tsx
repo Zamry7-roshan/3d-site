@@ -26,10 +26,17 @@ const BOB_SPEED = 1.4;
 const FADE_SPEED = 5;
 const HOVER_SCALE = 1.28;
 
+// GLOW SETTINGS
+// GLOW_BOOST makes the colours brighter than white, which is what makes the
+// bloom effect (in DigitalDesk.tsx) light them up. 1 = no extra glow.
+const GLOW_BOOST = 1.2; // try 2 (soft) ... 4 (very strong)
+const HOVER_GLOW = 0.7; // extra glow while the mouse is over it
+const GLOW_PULSE = 0.25; // how much the glow breathes (0 = steady)
+
 let markerTexture: THREE.CanvasTexture | null = null;
 let ringTexture: THREE.CanvasTexture | null = null;
 
-// Minimal glowing diamond
+// Glowing diamond
 function getMarkerTexture(): THREE.CanvasTexture {
   if (markerTexture) return markerTexture;
 
@@ -43,17 +50,18 @@ function getMarkerTexture(): THREE.CanvasTexture {
 
   const center = size / 2;
 
-  // Soft ambient glow
-  const glow = ctx.createRadialGradient(center, center, 2, center, center, 100);
+  // Wide, soft outer halo
+  const halo = ctx.createRadialGradient(center, center, 4, center, center, 126);
 
-  glow.addColorStop(0, "rgba(155,190,255,0.20)");
-  glow.addColorStop(0.4, "rgba(120,160,255,0.07)");
-  glow.addColorStop(1, "rgba(120,160,255,0)");
+  halo.addColorStop(0, "rgba(150,185,255,0.55)");
+  halo.addColorStop(0.25, "rgba(125,165,255,0.28)");
+  halo.addColorStop(0.55, "rgba(110,150,255,0.10)");
+  halo.addColorStop(1, "rgba(110,150,255,0)");
 
-  ctx.fillStyle = glow;
+  ctx.fillStyle = halo;
   ctx.fillRect(0, 0, size, size);
 
-  // Diamond outline
+  // Diamond (filled a little, bright outline, strong blur = glow)
   ctx.save();
 
   ctx.beginPath();
@@ -63,27 +71,31 @@ function getMarkerTexture(): THREE.CanvasTexture {
   ctx.lineTo(center - 28, center);
   ctx.closePath();
 
-  ctx.fillStyle = "rgba(160,190,255,0.035)";
+  ctx.fillStyle = "rgba(165,195,255,0.16)";
   ctx.fill();
 
-  ctx.shadowColor = "#8eafff";
-  ctx.shadowBlur = 30;
+  ctx.shadowColor = "#7fa6ff";
+  ctx.shadowBlur = 48;
 
-  ctx.strokeStyle = "rgba(195,216,255,0.85)";
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(225,236,255,1)";
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // draw the outline twice so the glow is stronger
   ctx.stroke();
 
   ctx.restore();
 
-  // Small glowing centre
+  // Bright glowing centre
   ctx.save();
 
   ctx.beginPath();
-  ctx.arc(center, center, 5, 0, Math.PI * 2);
+  ctx.arc(center, center, 6.5, 0, Math.PI * 2);
 
-  ctx.shadowColor = "#b3d0ff";
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = "#e8f1ff";
+  ctx.shadowColor = "#cfe0ff";
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
   ctx.fill();
 
   ctx.restore();
@@ -108,10 +120,10 @@ function getRingTexture(): THREE.CanvasTexture {
   ctx.beginPath();
   ctx.arc(128, 128, 100, 0, Math.PI * 2);
 
-  ctx.strokeStyle = "rgba(170,200,255,0.65)";
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = "rgba(190,215,255,0.9)";
+  ctx.lineWidth = 2.4;
   ctx.shadowColor = "#9bbcff";
-  ctx.shadowBlur = 8;
+  ctx.shadowBlur = 14;
   ctx.stroke();
 
   ringTexture = new THREE.CanvasTexture(canvas);
@@ -188,10 +200,6 @@ function Marker({
     }
   }, []);
 
-  useEffect(() => {
-    if (!visible) setHovered(false);
-  }, [visible]);
-
   useFrame((state, delta) => {
     const group = groupRef.current;
     const sprite = spriteRef.current;
@@ -203,6 +211,10 @@ function Marker({
     if (!group || !sprite || !material || !ring || !ringMaterial) {
       return;
     }
+
+    // If the diamond faded out while the mouse was on it, forget the hover.
+    // (done here, not in an effect, so React does not re-render in a loop)
+    if (!visible && hovered) setHovered(false);
 
     const t = state.clock.elapsedTime;
 
@@ -234,6 +246,13 @@ function Marker({
 
     sprite.visible = material.opacity > 0.015;
 
+    // GLOW: colour brighter than white, pulsing, and stronger on hover
+    const pulse = 1 + Math.sin(t * 2.2 + phase) * GLOW_PULSE;
+    const glow = GLOW_BOOST * pulse * (1 + hover * HOVER_GLOW);
+
+    material.color.setRGB(glow * 0.9, glow * 0.96, glow);
+    ringMaterial.color.setRGB(glow * 0.8, glow * 0.9, glow);
+
     // Smooth size transition
     const scale = SIZE * (1 + hover * (HOVER_SCALE - 1));
 
@@ -246,7 +265,7 @@ function Marker({
 
     ring.scale.set(ringScale, ringScale, 1);
 
-    ringMaterial.opacity = hover * (1 - ripple) * 0.45 * material.opacity;
+    ringMaterial.opacity = hover * (1 - ripple) * 0.6 * material.opacity;
 
     ring.visible = ringMaterial.opacity > 0.01;
   });
@@ -262,10 +281,11 @@ function Marker({
           depthTest={true}
           depthWrite={false}
           toneMapped={false}
+          blending={THREE.AdditiveBlending}
         />
       </sprite>
 
-      {/* Main hotspot */}
+      {/* Main hotspot (additive blending = it adds light instead of covering) */}
       <sprite
         ref={spriteRef}
         renderOrder={20}
@@ -290,6 +310,7 @@ function Marker({
           depthTest={true}
           depthWrite={false}
           toneMapped={false}
+          blending={THREE.AdditiveBlending}
         />
       </sprite>
     </group>

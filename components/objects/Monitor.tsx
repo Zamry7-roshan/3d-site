@@ -6,11 +6,12 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
   type SyntheticEvent,
 } from "react";
 import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
+
+import { LiveClock, CLOCK_LABEL } from "./ScreenClock";
 
 // =====================================
 // TYPES (exported so DigitalDesk / DeskSetup can import from here)
@@ -38,7 +39,15 @@ export interface ScreenObjectProps {
 // =====================================
 
 const MATCH = /ultrawide.*screen/i;
-const PX_WIDTH = 1400;
+
+// The screen UI is designed on a canvas this many CSS pixels wide.
+// (Text sizes in MonitorUI.tsx are in these pixels: 15px is easy to read.)
+const PX_WIDTH = 1500;
+
+// SHARPNESS vs SPEED: the page is drawn RES times bigger and scaled down.
+// The monitor is very wide, so 1.5 keeps it smooth. 2 = sharper, 1 = fastest.
+const RES = 1.5;
+
 const UP_HINT = new THREE.Vector3(0, 1, 0);
 const TILT_DEG = 0;
 const FLIP_FACING = false;
@@ -272,247 +281,577 @@ function getScreenFrame(
 }
 
 // =====================================
-// SCREEN UI PIECES
+// YOUR PROJECTS  (edit this list to add your own)
+// - The monitor tabs, the "all" grid and the project pages are built from it.
+// - EDI uses the text from your 2D site. The others are placeholders.
+// - Put screenshots / recordings in  public/projects/  and set  image  or  video:
+//     image: "/projects/edi.png"      video: "/projects/edi.mp4"
 // =====================================
 
-function AppWindow({
-  title,
-  children,
+export interface ReadmeSection {
+  heading: string;
+  paragraphs?: string[];
+  bullets?: string[];
+}
+
+export interface Project {
+  id: string; // used for the tab and the terminal path (~/projects/<id>)
+  tab: string; // short name in the tab bar
+  title: string; // big title on the project page
+  tagline: string;
+  caption: string; // small text under the picture / recording
+  accent: string; // 6-digit hex, used for the glow on the card
+  image?: string;
+  video?: string;
+  readme: ReadmeSection[];
+}
+
+export const PROJECTS: Project[] = [
+  {
+    id: "edi",
+    tab: "edi",
+    title: "EDI",
+    tagline: "An AI spreadsheet that runs on your own machine.",
+    caption:
+      "In the recording: a sales sheet loaded, revenue charted by product, questions about the top seller and revenue by month, then a formula written from a plain English description.",
+    accent: "#f1a45f",
+    // video: "/projects/edi.mp4",
+    readme: [
+      {
+        heading: "Why I built it",
+        paragraphs: [
+          "Two years as an analyst meant two years in Excel, the worst software known to mankind. A billion dollar company, by the way. I lost work countless times because autosave was on holiday, stared at the screen while simple macros ran, and watched big datasets lock the whole thing up.",
+          "I couldn't just throw the file at an AI tool either. Company policy: you don't paste client data into a website. Fair enough. So I went all local and built something for myself. It started as EDIMA, Excel Doesn't Interest Me Anymore. The idea: my data, my model, my machine.",
+          "I thought it was my magnum opus. Things have changed since, so it's open source now. Go nuts.",
+        ],
+      },
+      {
+        heading: "What it does",
+        bullets: [
+          "Ask a CSV or Excel file things in plain English: filter it, clean it, chart it, write formulas for it.",
+          "No sign-up and no API key. Clone it, point it at a model, and the whole thing runs on localhost.",
+          "You pick the model: Ollama by default, or LM Studio, vLLM, OpenRouter, Claude, OpenAI, Gemini or Groq.",
+        ],
+      },
+      {
+        heading: "How it's built",
+        bullets: [
+          "Two modes. A simple question compiles to one SQL query; a complex one goes to a LangChain ReAct agent that queries and refines over several turns.",
+          "The FastAPI backend is stateless: every request rebuilds an in-memory SQLite database from the stored sheet, cached on a hash of the rows.",
+          // add the rest of your README here
+        ],
+      },
+    ],
+  },
+  {
+    id: "resumewesume",
+    tab: "resumewesume",
+    title: "ResumeWesume",
+    tagline: "Add a one-line description here.",
+    caption: "Add a sentence about what the picture or recording shows.",
+    accent: "#f27fa8",
+    readme: [
+      {
+        heading: "Why I built it",
+        paragraphs: ["Write why you built this project."],
+      },
+      {
+        heading: "What it does",
+        bullets: ["First feature.", "Second feature."],
+      },
+    ],
+  },
+  {
+    id: "bandsy",
+    tab: "bandsy",
+    title: "Bandsy",
+    tagline: "Add a one-line description here.",
+    caption: "Add a sentence about what the picture or recording shows.",
+    accent: "#6fe3b5",
+    readme: [
+      {
+        heading: "Why I built it",
+        paragraphs: ["Write why you built this project."],
+      },
+      {
+        heading: "What it does",
+        bullets: ["First feature.", "Second feature."],
+      },
+    ],
+  },
+  {
+    id: "mentora",
+    tab: "mentora",
+    title: "Mentora",
+    tagline: "The editor stays locked until your plan holds up.",
+    caption: "Add a sentence about what the picture or recording shows.",
+    accent: "#9b8cff",
+    readme: [
+      {
+        heading: "Why I built it",
+        paragraphs: ["Write why you built this project."],
+      },
+      {
+        heading: "What it does",
+        bullets: ["First feature.", "Second feature."],
+      },
+    ],
+  },
+  {
+    id: "naqsha",
+    tab: "naqsha",
+    title: "Naqsha",
+    tagline: "Your AI already started coding. Did anyone agree what to build?",
+    caption: "Add a sentence about what the picture or recording shows.",
+    accent: "#f1a45f",
+    readme: [
+      {
+        heading: "Why I built it",
+        paragraphs: ["Write why you built this project."],
+      },
+      {
+        heading: "What it does",
+        bullets: ["First feature.", "Second feature."],
+      },
+    ],
+  },
+];
+
+// =====================================
+// MONITOR SCREEN UI
+// A "signal chain": one glowing diamond per project (the same diamond as the
+// hotspots) along a line. Pick one and its page opens underneath.
+// Colours come from the hotspot glow. Nothing here animates, so it stays light.
+// =====================================
+
+const FONT_UI =
+  'var(--font-ui), "Space Grotesk", ui-sans-serif, system-ui, sans-serif';
+const FONT_MONO =
+  'var(--font-mono), "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+
+const H = {
+  bg: "#05070f",
+  panel: "#0a1020",
+  line: "rgba(127,166,255,0.22)",
+  ink: "#e1ecff", // diamond outline
+  soft: "#cfe0ff", // diamond centre glow
+  mid: "#9bbcff", // ripple ring
+  glow: "#7fa6ff", // main hotspot glow
+  dim: "#6f7fa6",
+};
+
+const VISITORS = "1 here · 2,431 visitors"; // replace with your real counter later
+const PAD = 28;
+
+// the hotspot diamond, as a tiny SVG
+function Diamond({
+  size,
+  active = false,
+  fillOnly = false,
 }: {
-  title: string;
-  children: ReactNode;
+  size: number;
+  active?: boolean;
+  fillOnly?: boolean;
+}) {
+  const c = size / 2;
+  const w = size * 0.34;
+  const h = size * 0.5;
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden
+      style={{ display: "block", flexShrink: 0 }}
+    >
+      {active && <circle cx={c} cy={c} r={c} fill="rgba(127,166,255,0.2)" />}
+      <polygon
+        points={`${c},${c - h} ${c + w},${c} ${c},${c + h} ${c - w},${c}`}
+        fill={active || fillOnly ? "rgba(165,195,255,0.38)" : "none"}
+        stroke={active || fillOnly ? H.ink : H.dim}
+        strokeWidth={size > 20 ? 1.8 : 1.2}
+        strokeLinejoin="round"
+      />
+      {active && <circle cx={c} cy={c} r={size * 0.06} fill="#ffffff" />}
+    </svg>
+  );
+}
+
+// =====================================
+// TOP BAR
+// =====================================
+
+function TopBar({ project }: { project: Project }) {
+  return (
+    <header
+      style={{
+        height: 24,
+        flexShrink: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        fontFamily: FONT_MONO,
+        fontSize: 13,
+        letterSpacing: 1.5,
+        color: H.dim,
+      }}
+    >
+      <span>
+        projects <span style={{ color: H.line }}>/</span>{" "}
+        <span style={{ color: H.soft }}>{project.id}</span>
+      </span>
+
+      <LiveClock
+        style={{
+          color: H.ink,
+          fontFamily: FONT_UI,
+          fontSize: 15,
+          fontWeight: 600,
+          letterSpacing: 0,
+        }}
+      />
+
+      <span style={{ letterSpacing: 1 }}>
+        <span style={{ color: H.glow }}>◆</span> {VISITORS} · {CLOCK_LABEL}
+      </span>
+    </header>
+  );
+}
+
+// =====================================
+// DIAMOND RAIL (project picker)
+// =====================================
+
+function Rail({
+  openId,
+  onSelect,
+}: {
+  openId: string;
+  onSelect: (id: string) => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-[#343447] bg-[#1c1c2b] shadow-lg">
-      <div className="flex h-7 shrink-0 items-center justify-between border-b border-white/5 px-3">
-        <span className="text-[10px] font-semibold text-gray-300">
-          {title}
-        </span>
-        <div className="flex gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#414157]" />
-          <span className="h-2 w-2 rounded-full bg-[#414157]" />
-          <span className="h-2 w-2 rounded-full bg-[#414157]" />
-        </div>
-      </div>
+    <nav
+      style={{
+        position: "relative",
+        flexShrink: 0,
+        display: "flex",
+        justifyContent: "space-between",
+        padding: "0 56px",
+      }}
+    >
+      {/* the line the diamonds sit on */}
+      <span
+        aria-hidden
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 21,
+          height: 1,
+          background: `linear-gradient(90deg, transparent, ${H.line} 12%, ${H.line} 88%, transparent)`,
+        }}
+      />
 
-      <div className="min-h-0 flex-1 overflow-hidden bg-white">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-const spreadsheetRows = Array.from({ length: 9 }, (_, i) => i);
-
-function EDI() {
-  return (
-    <div className="flex h-full bg-[#101014] p-2">
-      <div className="flex w-[53%] flex-col justify-between rounded bg-[#191921] p-2">
-        <div className="text-[8px] text-gray-400">Revenue Overview</div>
-
-        <div className="flex h-3/4 items-end justify-around border-b border-l border-gray-700 px-2">
-          {[85, 65, 43, 25, 13].map((height, i) => (
-            <div
-              key={i}
-              style={{ height: `${height}%` }}
-              className="w-[12%] rounded-t bg-white"
-            />
-          ))}
-        </div>
-
-        <div className="h-5 rounded bg-black text-center text-[8px] leading-5 text-white">
-          View data
-        </div>
-
-        <div className="rounded bg-[#0b0b0f] p-2 text-[8px] text-gray-400">
-          Ask anything about your data...
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-hidden bg-white p-1">
-        {spreadsheetRows.map((i) => (
-          <div
-            key={i}
-            className="flex h-[10%] border-b border-gray-200 text-[7px] text-gray-700"
+      {PROJECTS.map((p) => {
+        const active = p.id === openId;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onSelect(p.id)}
+            style={{
+              position: "relative",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 6,
+              padding: 0,
+              border: "none",
+              background: "none",
+              cursor: "pointer",
+            }}
           >
-            <span className="w-7 border-r text-center">{i + 1}</span>
-            <span className="flex-1 px-1">2025-01</span>
-            <span className="flex-1 px-1">East</span>
-          </div>
-        ))}
-      </div>
-    </div>
+            <span style={{ background: H.bg, padding: "0 16px" }}>
+              <Diamond size={44} active={active} />
+            </span>
+            <span
+              style={{
+                fontFamily: FONT_MONO,
+                fontSize: 13,
+                letterSpacing: 1,
+                color: active ? H.ink : H.dim,
+              }}
+            >
+              {p.tab}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
-function Resume() {
+// =====================================
+// PROJECT PAGE
+// =====================================
+
+function Media({ project }: { project: Project }) {
   return (
-    <div className="flex h-full gap-1 bg-[#e9e9e3] p-2">
-      <div className="w-[27%] bg-white p-2">
-        <div className="mb-3 h-2 w-3/4 rounded bg-gray-300" />
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="mb-2 h-1 rounded bg-gray-200" />
-        ))}
-      </div>
-
-      <div className="flex-1 bg-white p-3 text-black">
-        <div className="mb-2 text-center text-[10px] font-bold">
-          YOUR NAME
-        </div>
-        <div className="mb-3 h-1 bg-gray-400" />
-        {["PROFILE", "EXPERIENCE", "EDUCATION", "SKILLS"].map((section) => (
-          <div key={section} className="mb-3">
-            <div className="mb-1 text-[7px] font-bold">{section}</div>
-            {Array.from({ length: 3 }, (_, i) => (
-              <div key={i} className="mb-1 h-1 rounded bg-gray-200" />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Bandsy() {
-  return (
-    <div className="h-full bg-[#f7f7f5] p-2 text-gray-800">
-      <div className="mb-3 flex justify-between border-b pb-2 text-[8px] font-bold">
-        <span>BANDSY</span>
-        <span>HOME　 TESTS　 PRACTICE</span>
-      </div>
-
-      <div className="mb-2 text-[9px] font-bold">Reading</div>
-
-      {Array.from({ length: 8 }, (_, i) => (
+    <div
+      style={{
+        position: "relative",
+        flex: 1,
+        minHeight: 0,
+        overflow: "hidden",
+        borderRadius: 14,
+        background: "#03050b",
+        border: `1px solid ${H.line}`,
+      }}
+    >
+      {project.video ? (
+        <video
+          src={project.video}
+          autoPlay
+          muted
+          loop
+          playsInline
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        />
+      ) : project.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={project.image}
+          alt={project.title}
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        />
+      ) : (
         <div
-          key={i}
-          className="flex h-[9%] items-center justify-between border-b border-gray-200 px-1 text-[7px]"
+          style={{
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
+            textAlign: "center",
+            color: H.dim,
+          }}
         >
-          <span>Reading practice question {i + 1}</span>
-          <span className="text-gray-400">0:25</span>
+          <Diamond size={44} />
+          <p style={{ margin: 0, fontFamily: FONT_UI, fontSize: 16 }}>
+            Add a screenshot or recording
+          </p>
+          <p style={{ margin: 0, fontFamily: FONT_MONO, fontSize: 12 }}>
+            set image or video for &quot;{project.id}&quot; in PROJECTS
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Readme({ project }: { project: Project }) {
+  return (
+    <div
+      style={{
+        height: "100%",
+        boxSizing: "border-box",
+        overflowY: "auto",
+        padding: "24px 28px",
+        scrollbarWidth: "thin",
+        scrollbarColor: `${H.line} transparent`,
+      }}
+    >
+      {project.readme.map((section, i) => (
+        <div key={section.heading} style={{ marginTop: i === 0 ? 0 : 22 }}>
+          <h3
+            style={{
+              margin: "0 0 10px",
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              fontFamily: FONT_MONO,
+              fontSize: 12.5,
+              fontWeight: 500,
+              letterSpacing: 1.5,
+              color: H.mid,
+            }}
+          >
+            <Diamond size={14} fillOnly />
+            {section.heading}
+          </h3>
+
+          {section.paragraphs?.map((text, j) => (
+            <p
+              key={j}
+              style={{
+                margin: "0 0 12px",
+                fontFamily: FONT_UI,
+                fontSize: 15,
+                lineHeight: 1.65,
+                color: H.ink,
+              }}
+            >
+              {text}
+            </p>
+          ))}
+
+          {section.bullets?.map((text, j) => (
+            <div
+              key={j}
+              style={{
+                display: "flex",
+                gap: 12,
+                margin: "0 0 9px",
+                fontFamily: FONT_UI,
+                fontSize: 15,
+                lineHeight: 1.65,
+                color: H.ink,
+              }}
+            >
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  marginTop: 10,
+                  flexShrink: 0,
+                  background: H.glow,
+                  transform: "rotate(45deg)",
+                }}
+              />
+              <span>{text}</span>
+            </div>
+          ))}
         </div>
       ))}
     </div>
   );
 }
 
-function Terminal() {
+function ProjectPage({ project }: { project: Project }) {
   return (
-    <div className="h-full bg-[#0d0d14] p-3 font-mono text-[10px] leading-[1.8]">
-      <p className="text-emerald-300">hamza@desk ~ $ fetch</p>
-      <p className="mt-2 text-pink-300">hamza@desk</p>
-      <p className="text-gray-300">role AI Engineer</p>
-      <p className="text-gray-300">based Karachi, Pakistan</p>
-      <p className="text-gray-300">builds RAG, agents, LLM tools</p>
-      <p className="text-gray-300">projects 5, click one</p>
-      <div className="mt-3 flex gap-1">
-        {[
-          "bg-pink-400",
-          "bg-orange-400",
-          "bg-emerald-300",
-          "bg-violet-400",
-          "bg-white",
-        ].map((c, i) => (
-          <span key={i} className={`h-2 w-4 ${c}`} />
-        ))}
+    <div
+      style={{
+        flex: 1,
+        minHeight: 0,
+        display: "grid",
+        gridTemplateColumns: "1.2fr 1fr",
+        gap: 14,
+      }}
+    >
+      <div
+        style={{
+          minWidth: 0,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+        }}
+      >
+        <h1
+          style={{
+            margin: 0,
+            flexShrink: 0,
+            fontFamily: FONT_UI,
+            fontSize: 48,
+            fontWeight: 700,
+            lineHeight: 1,
+            letterSpacing: -1,
+            color: "#ffffff",
+          }}
+        >
+          {project.title}
+        </h1>
+
+        <p
+          style={{
+            margin: 0,
+            flexShrink: 0,
+            fontFamily: FONT_UI,
+            fontSize: 18,
+            color: H.mid,
+          }}
+        >
+          {project.tagline}
+        </p>
+
+        <Media project={project} />
+
+        <p
+          style={{
+            margin: 0,
+            flexShrink: 0,
+            fontFamily: FONT_MONO,
+            fontSize: 12,
+            lineHeight: 1.6,
+            color: H.dim,
+          }}
+        >
+          {project.caption}
+        </p>
       </div>
-      <p className="mt-5 text-emerald-300">hamza@desk ~ $</p>
-      <span className="animate-pulse text-white">_</span>
-    </div>
-  );
-}
 
-function Naqsha() {
-  return (
-    <div className="flex h-full flex-col justify-center bg-[#f4f2ed] px-6">
-      <h2 className="text-3xl font-bold leading-tight tracking-tight text-[#171717]">
-        Your AI already
-        <br />
-        started coding.
-      </h2>
-      <p className="mt-3 text-[10px] text-gray-500">
-        Did anyone agree what to build?
-      </p>
-    </div>
-  );
-}
-
-function Mentora() {
-  return (
-    <div className="h-full bg-white p-3 text-gray-900">
-      <h3 className="mb-3 text-[12px] font-bold">
-        The editor stays locked until your plan holds up.
-      </h3>
-
-      <div className="grid h-[75%] grid-cols-2 gap-2">
-        <div className="border-r border-gray-200 pr-2">
-          {Array.from({ length: 10 }, (_, i) => (
-            <div key={i} className="mb-2 h-1 rounded bg-gray-200" />
-          ))}
-        </div>
-
-        <div>
-          <div className="mb-2 h-5 rounded bg-indigo-100" />
-          {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="mb-2 h-1 rounded bg-gray-200" />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MonitorContent() {
-  return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#111019] p-3 text-white">
-      {/* TOP BAR */}
-      <header className="mb-2 flex h-8 shrink-0 items-center justify-between rounded-lg border border-white/10 bg-[#1b1925] px-3">
-        <div className="flex gap-3 text-[9px] text-gray-400">
-          <span className="rounded bg-orange-400 px-2 py-1 text-black">
-            0 all
-          </span>
-          <span>1 edi</span>
-          <span>2 resumewesume</span>
-          <span>3 bandsy</span>
-          <span>4 mentora</span>
-          <span>5 naqsha</span>
-        </div>
-
-        <span className="text-[9px] font-semibold text-gray-300">
-          Thu 26 Nov 13:12
+      <div
+        style={{
+          position: "relative",
+          minHeight: 0,
+          overflow: "hidden",
+          borderRadius: 16,
+          background: H.panel,
+          border: `1px solid ${H.line}`,
+        }}
+      >
+        {/* big faint diamond behind the text */}
+        <span
+          aria-hidden
+          style={{
+            position: "absolute",
+            right: -30,
+            bottom: -50,
+            opacity: 0.1,
+            pointerEvents: "none",
+          }}
+        >
+          <Diamond size={300} />
         </span>
 
-        <div className="text-[9px] text-gray-400">
-          <span className="text-emerald-400">●</span> 2 here · 2,268 visitors
+        <div style={{ position: "relative", height: "100%" }}>
+          <Readme project={project} />
         </div>
-      </header>
+      </div>
+    </div>
+  );
+}
 
-      {/* APPLICATION WINDOWS */}
-      <main className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2.5">
-        <AppWindow title="EDI">
-          <EDI />
-        </AppWindow>
+// =====================================
+// MONITOR DESKTOP
+// =====================================
 
-        <AppWindow title="ResumeWesume">
-          <Resume />
-        </AppWindow>
+function MonitorContent() {
+  const [openId, setOpenId] = useState<string>(PROJECTS[0].id);
+  const active = PROJECTS.find((p) => p.id === openId) ?? PROJECTS[0];
 
-        <AppWindow title="Bandsy">
-          <Bandsy />
-        </AppWindow>
-
-        <AppWindow title="terminal · ~">
-          <Terminal />
-        </AppWindow>
-
-        <AppWindow title="Naqsha">
-          <Naqsha />
-        </AppWindow>
-
-        <AppWindow title="Mentora">
-          <Mentora />
-        </AppWindow>
-      </main>
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+        padding: `14px ${PAD}px 18px`,
+        background: `radial-gradient(900px 420px at 85% -15%, rgba(127,166,255,0.18), transparent 60%), ${H.bg}`,
+        color: H.ink,
+        fontFamily: FONT_UI,
+        WebkitFontSmoothing: "antialiased",
+        overflow: "hidden",
+      }}
+    >
+      <TopBar project={active} />
+      <Rail openId={openId} onSelect={setOpenId} />
+      <ProjectPage project={active} />
     </div>
   );
 }
@@ -529,7 +868,6 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
   useEffect(() => {
     onFrameRef.current = onFrame;
   }, [onFrame]);
-
 
   // Hide the model's default display so it never shows around the edges.
   useEffect(() => {
@@ -564,14 +902,20 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
 
   const { center, quaternion, width, height } = frame;
 
+  // size of the screen UI in design pixels
   const pxHeight = Math.round((PX_WIDTH * height) / width);
+
+  // real DOM size (RES times bigger, scaled back down below)
+  const domWidth = PX_WIDTH * RES;
+  const domHeight = pxHeight * RES;
+
   const uiWidth = width * (1 - 2 * INSET);
-  const htmlScale = ((uiWidth * 400) / (PX_WIDTH * DISTANCE_FACTOR)) * FIT;
+  const htmlScale = ((uiWidth * 400) / (domWidth * DISTANCE_FACTOR)) * FIT;
   const lift = width * 0.0005; // tiny offset only for the click plane
 
   return (
     <group position={center} quaternion={quaternion}>
-      {/* SCREEN CLICK AREA */}
+      {/* SCREEN CLICK AREA (zooms in when you click the monitor) */}
       <mesh
         position={[0, 0, lift * 0.25]}
         onClick={(e) => {
@@ -598,7 +942,7 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
         />
       </mesh>
 
-      {/* SCREEN UI - ALWAYS RENDERED */}
+      {/* SCREEN UI - ALWAYS RENDERED, CLICKABLE WHEN ZOOMED IN */}
       <Html
         transform
         distanceFactor={DISTANCE_FACTOR}
@@ -611,22 +955,25 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
           onClick={stop}
           onPointerDown={stop}
           onPointerUp={stop}
+          onWheel={stop} // scrolling the README must not zoom the 3D camera
           style={{
-            width: PX_WIDTH,
-            height: pxHeight,
+            width: domWidth,
+            height: domHeight,
             borderRadius: 0,
             pointerEvents: focused ? "auto" : "none",
           }}
           className="relative overflow-hidden"
         >
-          <MonitorContent />
+          <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
+            <MonitorContent />
+          </div>
 
           {/* Glass effect */}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(115deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 35%)",
+                "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
             }}
           />
         </div>

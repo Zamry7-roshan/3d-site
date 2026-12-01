@@ -6,18 +6,27 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type SyntheticEvent,
 } from "react";
 import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 import type { ScreenFrame, ScreenObjectProps } from "./Monitor";
+import { LiveClock, CLOCK_LABEL } from "./ScreenClock";
 
 // =====================================
 // LAPTOP SCREEN CONFIG
 // =====================================
 
 const MATCH = /wallpaper/i;
-const PX_WIDTH = 1000;
+
+// The screen UI is designed on a canvas this many CSS pixels wide.
+const PX_WIDTH = 1280;
+
+// SHARPNESS: the page is drawn RES times bigger and scaled down, so text stays
+// crisp when the camera zooms in. 2 = sharp. 1 = off (faster).
+const RES = 2;
+
 const UP_HINT = new THREE.Vector3(0, 1, 0);
 const TILT_DEG = 0;
 const FLIP_FACING = false;
@@ -31,23 +40,106 @@ const HIT_PADDING_Y = 1.12;
 const stop = (e: SyntheticEvent) => e.stopPropagation();
 
 // =====================================
-// CONTENT DATA
+// YOUR EXPERIENCE  (edit here)
+// year = the big outlined number behind the details
 // =====================================
 
-const TABS = ["About", "Skills", "Experience"] as const;
-type Tab = (typeof TABS)[number];
+interface Job {
+  company: string;
+  role: string;
+  period: string;
+  year: string;
+  location: string;
+  points: string[];
+  stack: string[];
+}
+
+const NAME = "RAO MUHAMMAD HAMZA";
+const HEADLINE = "AI ENGINEER";
+
+const EXPERIENCE: Job[] = [
+  {
+    company: "Company Name",
+    role: "AI Engineer",
+    period: "2025 — Present",
+    year: "2025",
+    location: "Karachi, Pakistan",
+    points: [
+      "Replace this with one line about what you shipped.",
+      "Add a number or a result if you have one.",
+      "What you owned, led or built from scratch.",
+    ],
+    stack: ["Python", "FastAPI", "LangChain"],
+  },
+  {
+    company: "Company Name",
+    role: "Data Analyst",
+    period: "2023 — 2025",
+    year: "2023",
+    location: "Karachi, Pakistan",
+    points: [
+      "Replace this with one line about what you delivered.",
+      "Add a number or a result if you have one.",
+      "What you automated or improved.",
+    ],
+    stack: ["SQL", "Excel", "Python"],
+  },
+  {
+    company: "Company Name",
+    role: "Freelance Developer",
+    period: "2021 — 2023",
+    year: "2021",
+    location: "Remote",
+    points: [
+      "Replace this with one line about a project you built.",
+      "Add a number or a result if you have one.",
+      "What you learned or took on.",
+    ],
+    stack: ["React", "Next.js", "Node.js"],
+  },
+];
 
 const SKILLS = [
-  { group: "Frontend", items: ["React", "Next.js", "TypeScript", "Tailwind CSS"] },
-  { group: "3D & Creative", items: ["Three.js", "React Three Fiber", "Blender", "GLSL"] },
-  { group: "Backend", items: ["Node.js", "PostgreSQL", "REST APIs"] },
+  "Python",
+  "FastAPI",
+  "LangChain",
+  "RAG",
+  "Next.js",
+  "TypeScript",
+  "Three.js",
+  "SQL",
 ];
 
-const EXPERIENCE = [
-  { role: "Frontend Developer", place: "Company Name", years: "2024 - Present" },
-  { role: "Creative Developer", place: "Studio Name", years: "2022 - 2024" },
-  { role: "Junior Developer", place: "Agency Name", years: "2021 - 2022" },
-];
+// =====================================
+// LOOK  (blue theme, same family as the room and the hotspots)
+// Change these colours to retune the whole laptop.
+// =====================================
+
+const FONT_UI =
+  'var(--font-ui), "Space Grotesk", ui-sans-serif, system-ui, sans-serif';
+const FONT_MONO =
+  'var(--font-mono), "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+
+const T = {
+  bg: "#060913",
+  panel: "#0d1324",
+  line: "#1b2745",
+  text: "#e8ecf8",
+  dim: "#7b86a3",
+  blue: "#6ea8ff",
+  cyan: "#5ad1ff",
+  violet: "#9b8cff",
+};
+
+const ACCENT_GRADIENT = `linear-gradient(135deg, ${T.cyan}, ${T.blue} 50%, ${T.violet})`;
+
+const gradientText: CSSProperties = {
+  background: ACCENT_GRADIENT,
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  WebkitTextFillColor: "transparent",
+};
 
 // =====================================
 // FIND SCREEN MESH
@@ -271,88 +363,376 @@ function getScreenFrame(
 
 // =====================================
 // LAPTOP SCREEN UI
+// Left: list of roles (click one). Right: details of the chosen role.
 // =====================================
 
-function LaptopContent({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function Header() {
   return (
-    <div className="flex h-full bg-[#0f1115] text-white">
-      <nav className="flex w-56 flex-col gap-2 border-r border-white/10 p-6">
-        <p className="mb-4 text-xs tracking-[0.3em] text-blue-400">
-          YOUR NAME
+    <header
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexShrink: 0,
+        fontFamily: FONT_MONO,
+        fontSize: 13,
+        letterSpacing: 3,
+      }}
+    >
+      <span style={{ color: T.text }}>
+        {NAME} <span style={{ color: T.dim }}>/ {HEADLINE}</span>
+      </span>
+
+      <span style={{ color: T.dim, letterSpacing: 1.5 }}>
+        <span style={{ color: T.blue }}>●</span> <LiveClock /> · {CLOCK_LABEL}
+      </span>
+    </header>
+  );
+}
+
+function RoleRow({
+  job,
+  index,
+  active,
+  onSelect,
+}: {
+  job: Job;
+  index: number;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const [hover, setHover] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        display: "grid",
+        gridTemplateColumns: "42px 1fr auto",
+        alignItems: "center",
+        gap: 6,
+        width: "100%",
+        textAlign: "left",
+        padding: "15px 16px",
+        borderRadius: 14,
+        border: "none",
+        cursor: "pointer",
+        background: active
+          ? "rgba(110,168,255,0.12)"
+          : hover
+            ? "rgba(110,168,255,0.06)"
+            : "transparent",
+        boxShadow: active ? `inset 3px 0 0 ${T.blue}` : "none",
+        transition: "background 0.2s ease",
+        color: T.text,
+      }}
+    >
+      <span
+        style={{
+          fontFamily: FONT_MONO,
+          fontSize: 13,
+          color: active ? T.blue : T.dim,
+        }}
+      >
+        {pad(index + 1)}
+      </span>
+
+      <span style={{ minWidth: 0 }}>
+        <span
+          style={{
+            display: "block",
+            fontFamily: FONT_UI,
+            fontSize: 20,
+            fontWeight: 600,
+            color: active ? "#ffffff" : T.dim,
+          }}
+        >
+          {job.company}
+        </span>
+        <span
+          style={{
+            display: "block",
+            fontFamily: FONT_UI,
+            fontSize: 14,
+            color: T.dim,
+            marginTop: 2,
+          }}
+        >
+          {job.role}
+        </span>
+      </span>
+
+      <span
+        style={{
+          fontFamily: FONT_MONO,
+          fontSize: 12,
+          color: active ? T.cyan : T.dim,
+        }}
+      >
+        {job.year}
+      </span>
+    </button>
+  );
+}
+
+function RoleDetail({ job, index }: { job: Job; index: number }) {
+  return (
+    <section
+      style={{
+        position: "relative",
+        minWidth: 0,
+        minHeight: 0,
+        display: "flex",
+        flexDirection: "column",
+        padding: "6px 0 0 8px",
+        overflow: "hidden",
+      }}
+    >
+      {/* big outlined year behind everything */}
+      <span
+        aria-hidden
+        style={{
+          position: "absolute",
+          right: -6,
+          top: -34,
+          fontFamily: FONT_UI,
+          fontSize: 230,
+          fontWeight: 800,
+          lineHeight: 1,
+          letterSpacing: -6,
+          color: "transparent",
+          WebkitTextStroke: "1.5px rgba(110,168,255,0.22)",
+          userSelect: "none",
+          pointerEvents: "none",
+        }}
+      >
+        {job.year}
+      </span>
+
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <p
+          style={{
+            margin: 0,
+            fontFamily: FONT_MONO,
+            fontSize: 12,
+            letterSpacing: 3,
+            color: T.dim,
+          }}
+        >
+          {pad(index + 1)} / {pad(EXPERIENCE.length)}
         </p>
 
-        {TABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`rounded-lg px-4 py-3 text-left text-sm transition ${
-              tab === t
-                ? "bg-blue-500/20 text-white"
-                : "text-gray-400 hover:bg-white/5 hover:text-white"
-            }`}
+        <h2
+          style={{
+            margin: "14px 0 0",
+            fontFamily: FONT_UI,
+            fontSize: 50,
+            fontWeight: 700,
+            lineHeight: 1.05,
+            color: "#ffffff",
+            maxWidth: 560,
+          }}
+        >
+          {job.role}
+        </h2>
+
+        <p
+          style={{
+            margin: "12px 0 0",
+            fontFamily: FONT_UI,
+            fontSize: 20,
+            ...gradientText,
+          }}
+        >
+          {job.company}
+          <span style={{ WebkitTextFillColor: T.dim, color: T.dim }}>
+            {" "}
+            · {job.location}
+          </span>
+        </p>
+
+        <span
+          style={{
+            display: "inline-block",
+            marginTop: 16,
+            padding: "5px 12px",
+            borderRadius: 999,
+            border: `1px solid ${T.line}`,
+            fontFamily: FONT_MONO,
+            fontSize: 12.5,
+            color: T.cyan,
+            background: "rgba(90,209,255,0.06)",
+          }}
+        >
+          {job.period}
+        </span>
+
+        <ul style={{ listStyle: "none", margin: "26px 0 0", padding: 0, maxWidth: 600 }}>
+          {job.points.map((point) => (
+            <li
+              key={point}
+              style={{
+                display: "flex",
+                gap: 14,
+                marginBottom: 12,
+                fontFamily: FONT_UI,
+                fontSize: 17,
+                lineHeight: 1.5,
+                color: T.text,
+              }}
+            >
+              <span style={{ color: T.blue }}>→</span>
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* tech used in this role */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          marginTop: "auto",
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 8,
+          paddingBottom: 4,
+        }}
+      >
+        {job.stack.map((item) => (
+          <span
+            key={item}
+            style={{
+              padding: "6px 12px",
+              borderRadius: 9,
+              background: T.panel,
+              border: `1px solid ${T.line}`,
+              fontFamily: FONT_MONO,
+              fontSize: 12.5,
+              color: T.text,
+            }}
           >
-            {t}
-          </button>
+            {item}
+          </span>
         ))}
-      </nav>
+      </div>
+    </section>
+  );
+}
 
-      <main className="min-w-0 flex-1 overflow-hidden p-10">
-        {tab === "About" && (
-          <div>
-            <h1 className="text-3xl font-bold">Hi, I&apos;m Your Name</h1>
-            <p className="mt-2 text-blue-400">Creative Developer</p>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-300">
-              I build interactive web experiences that blend design, code and
-              3D. Replace this text with a short introduction about you.
-            </p>
-          </div>
-        )}
+function LaptopContent({
+  index,
+  setIndex,
+}: {
+  index: number;
+  setIndex: (i: number) => void;
+}) {
+  const job = EXPERIENCE[index];
 
-        {tab === "Skills" && (
-          <div>
-            <h1 className="text-3xl font-bold">Skills</h1>
-            <div className="mt-6 flex flex-col gap-5">
-              {SKILLS.map((s) => (
-                <div key={s.group}>
-                  <p className="text-xs tracking-widest text-gray-500">
-                    {s.group.toUpperCase()}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {s.items.map((item) => (
-                      <span
-                        key={item}
-                        className="rounded-lg bg-[#232632] px-3 py-1 text-sm text-gray-300"
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        padding: "22px 40px 22px",
+        background: `radial-gradient(900px 520px at 88% -5%, rgba(110,168,255,0.18), transparent 60%), radial-gradient(700px 420px at 0% 100%, rgba(155,140,255,0.10), transparent 60%), ${T.bg}`,
+        color: T.text,
+        fontFamily: FONT_UI,
+        WebkitFontSmoothing: "antialiased",
+        overflow: "hidden",
+      }}
+    >
+      <Header />
 
-        {tab === "Experience" && (
-          <div>
-            <h1 className="text-3xl font-bold">Experience</h1>
-            <div className="mt-6 flex flex-col gap-3">
-              {EXPERIENCE.map((e) => (
-                <div
-                  key={e.role}
-                  className="flex items-center justify-between rounded-xl bg-[#1a1d26] px-5 py-4"
-                >
-                  <div>
-                    <p className="font-semibold">{e.role}</p>
-                    <p className="text-sm text-gray-400">{e.place}</p>
-                  </div>
-                  <span className="text-sm text-blue-400">{e.years}</span>
-                </div>
-              ))}
-            </div>
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: "grid",
+          gridTemplateColumns: "430px 1fr",
+          gap: 44,
+          marginTop: 24,
+        }}
+      >
+        {/* LEFT: title + role list */}
+        <div style={{ minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <p
+            style={{
+              margin: 0,
+              fontFamily: FONT_MONO,
+              fontSize: 12,
+              letterSpacing: 4,
+              color: T.blue,
+            }}
+          >
+            EXPERIENCE
+          </p>
+
+          <h1
+            style={{
+              margin: "12px 0 22px",
+              fontFamily: FONT_UI,
+              fontSize: 58,
+              fontWeight: 700,
+              lineHeight: 1.02,
+              letterSpacing: -1,
+              color: "#ffffff",
+            }}
+          >
+            Where I&apos;ve
+            <br />
+            <span style={gradientText}>worked.</span>
+          </h1>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {EXPERIENCE.map((j, i) => (
+              <RoleRow
+                key={`${j.company}-${i}`}
+                job={j}
+                index={i}
+                active={i === index}
+                onSelect={() => setIndex(i)}
+              />
+            ))}
           </div>
-        )}
-      </main>
+        </div>
+
+        {/* RIGHT: details */}
+        <RoleDetail job={job} index={index} />
+      </div>
+
+      {/* FOOTER: skills strip */}
+      <footer
+        style={{
+          flexShrink: 0,
+          display: "flex",
+          alignItems: "center",
+          gap: 14,
+          marginTop: 18,
+          paddingTop: 14,
+          borderTop: `1px solid ${T.line}`,
+          fontFamily: FONT_MONO,
+          fontSize: 12.5,
+          color: T.dim,
+        }}
+      >
+        <span style={{ letterSpacing: 3 }}>STACK</span>
+        <span style={{ color: T.line }}>—</span>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px", color: T.text }}>
+          {SKILLS.map((skill) => (
+            <span key={skill}>{skill}</span>
+          ))}
+        </span>
+      </footer>
     </div>
   );
 }
@@ -363,7 +743,7 @@ function LaptopContent({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) 
 
 function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
   const [hovered, setHovered] = useState(false);
-  const [tab, setTab] = useState<Tab>("About");
+  const [index, setIndex] = useState(0);
 
   const onFrameRef = useRef(onFrame);
 
@@ -371,17 +751,16 @@ function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
     onFrameRef.current = onFrame;
   }, [onFrame]);
 
-  // Reset to the About tab shortly after the camera leaves the screen.
+  // Go back to the first role shortly after the camera leaves the screen.
   useEffect(() => {
     if (focused) return;
 
     const id = window.setTimeout(() => {
-      setTab("About");
+      setIndex(0);
     }, 1800);
 
     return () => window.clearTimeout(id);
   }, [focused]);
-
 
   // Hide the model's default display so it never shows around the edges.
   useEffect(() => {
@@ -417,13 +796,18 @@ function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
   const { center, quaternion, width, height } = frame;
 
   const pxHeight = Math.round((PX_WIDTH * height) / width);
+
+  // real DOM size (RES times bigger, scaled back down below)
+  const domWidth = PX_WIDTH * RES;
+  const domHeight = pxHeight * RES;
+
   const uiWidth = width * (1 - 2 * INSET);
-  const htmlScale = ((uiWidth * 400) / (PX_WIDTH * DISTANCE_FACTOR)) * FIT;
+  const htmlScale = ((uiWidth * 400) / (domWidth * DISTANCE_FACTOR)) * FIT;
   const lift = width * 0.0005; // tiny offset only for the click plane
 
   return (
     <group position={center} quaternion={quaternion}>
-      {/* SCREEN CLICK AREA */}
+      {/* SCREEN CLICK AREA (zooms in when you click the laptop) */}
       <mesh
         position={[0, 0, lift * 0.25]}
         onClick={(e) => {
@@ -450,7 +834,7 @@ function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
         />
       </mesh>
 
-      {/* SCREEN UI - ALWAYS RENDERED */}
+      {/* SCREEN UI - ALWAYS RENDERED, CLICKABLE WHEN ZOOMED IN */}
       <Html
         transform
         distanceFactor={DISTANCE_FACTOR}
@@ -463,22 +847,25 @@ function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
           onClick={stop}
           onPointerDown={stop}
           onPointerUp={stop}
+          onWheel={stop}
           style={{
-            width: PX_WIDTH,
-            height: pxHeight,
+            width: domWidth,
+            height: domHeight,
             borderRadius: 0,
             pointerEvents: focused ? "auto" : "none",
           }}
           className="relative overflow-hidden"
         >
-          <LaptopContent tab={tab} setTab={setTab} />
+          <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
+            <LaptopContent index={index} setIndex={setIndex} />
+          </div>
 
           {/* Glass effect */}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(115deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 35%)",
+                "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
             }}
           />
         </div>

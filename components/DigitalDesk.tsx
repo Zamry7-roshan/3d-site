@@ -7,9 +7,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from "react";
 import * as THREE from "three";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Environment } from "@react-three/drei";
 import {
   EffectComposer,
@@ -28,6 +29,108 @@ import CameraRig, {
   ORBIT_LIMITS,
   type OrbitControlsImpl,
 } from "./CameraRig";
+
+// =====================================
+// ZOOM SETTINGS
+// =====================================
+
+// How much of the view each screen fills when you click it.
+// 1 = fills the screen edge to edge, bigger = more zoomed out.
+const FOCUS_SCALE: Partial<Record<ScreenId, number>> = {
+  monitor: 1.35,
+  laptop: 1.35,
+  phone: 1.2,
+};
+
+// How far you may turn the camera while zoomed in (degrees).
+const FOCUS_TURN_LEFT_RIGHT = 12;
+const FOCUS_TURN_UP_DOWN = 8;
+
+// How far you may scroll OUT while zoomed in.
+// 1.25 = you can zoom out until the camera is 25% further away than the
+// zoomed-in view, then it stops. (1.1 = barely, 1.5 = quite a bit.)
+// Scrolling out still works, it just has a limit. Going back to the desk
+// (click outside / Esc) removes the limit again.
+const FOCUS_ZOOM_OUT = 1.25;
+
+// =====================================
+// LIMITED ROTATION + ZOOM WHILE ZOOMED IN
+// Free while the camera flies in or out, then locked to a small turn and a
+// small zoom-out around the zoomed view. Back at the desk, the normal limits return.
+// =====================================
+
+function FocusRotationLimit({
+  focus,
+  controlsRef,
+}: {
+  focus: ScreenId | null;
+  controlsRef: RefObject<OrbitControlsImpl | null>;
+}) {
+  const lastFocus = useRef<ScreenId | null>(null);
+  const settled = useRef(true);
+  const sawDisabled = useRef(false);
+  const waited = useRef(0);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    // Focus just changed: free the camera so the fly animation is not clamped.
+    if (lastFocus.current !== focus) {
+      lastFocus.current = focus;
+      settled.current = false;
+      sawDisabled.current = false;
+      waited.current = 0;
+
+      controls.minAzimuthAngle = -Infinity;
+      controls.maxAzimuthAngle = Infinity;
+      controls.minPolarAngle = 0;
+      controls.maxPolarAngle = Math.PI;
+
+      // distance is free too while the camera flies
+      controls.minDistance = 0;
+      controls.maxDistance = Infinity;
+    }
+
+    if (settled.current) return;
+
+    // CameraRig turns the controls off while it flies, and on again at the end.
+    waited.current += delta;
+    if (!controls.enabled) {
+      sawDisabled.current = true;
+      return;
+    }
+    if (!sawDisabled.current && waited.current < 0.3) return;
+
+    settled.current = true;
+
+    if (focus) {
+      const az = controls.getAzimuthalAngle();
+      const polar = controls.getPolarAngle();
+      const dist = controls.getDistance();
+      const dAz = THREE.MathUtils.degToRad(FOCUS_TURN_LEFT_RIGHT);
+      const dPolar = THREE.MathUtils.degToRad(FOCUS_TURN_UP_DOWN);
+
+      controls.minAzimuthAngle = az - dAz;
+      controls.maxAzimuthAngle = az + dAz;
+      controls.minPolarAngle = Math.max(0.01, polar - dPolar);
+      controls.maxPolarAngle = Math.min(Math.PI - 0.01, polar + dPolar);
+
+      // zoom in: as before. zoom out: only a little beyond the zoomed view.
+      controls.minDistance = Math.min(ORBIT_LIMITS.minDistance, dist);
+      controls.maxDistance = dist * FOCUS_ZOOM_OUT;
+    } else {
+      controls.minAzimuthAngle = ORBIT_LIMITS.minAzimuthAngle;
+      controls.maxAzimuthAngle = ORBIT_LIMITS.maxAzimuthAngle;
+      controls.minPolarAngle = ORBIT_LIMITS.minPolarAngle;
+      controls.maxPolarAngle = ORBIT_LIMITS.maxPolarAngle;
+      controls.minDistance = ORBIT_LIMITS.minDistance;
+      controls.maxDistance = ORBIT_LIMITS.maxDistance;
+    }
+  });
+
+  return null;
+}
 
 export default function DigitalDesk() {
   const [focus, setFocus] = useState<ScreenId | null>(null);
@@ -63,8 +166,20 @@ export default function DigitalDesk() {
   }, []);
 
   const focused = focus !== null;
-  const target = focus ? (screens[focus] ?? null) : null;
   const hasScreens = Object.keys(screens).length > 0;
+
+  // Where the camera flies to. Memoised so the camera only moves when the focus changes.
+  const target = useMemo(() => {
+    if (!focus) return null;
+    const frame = screens[focus];
+    if (!frame) return null;
+
+    const k = FOCUS_SCALE[focus] ?? 1;
+    if (k === 1) return frame;
+
+    // pretend the screen is bigger, so the camera stops further away
+    return { ...frame, width: frame.width * k, height: frame.height * k };
+  }, [focus, screens]);
 
   return (
     <div
@@ -179,6 +294,8 @@ export default function DigitalDesk() {
           enablePan={false}
         />
 
+        {/* must come before CameraRig so it frees the limits before the camera flies */}
+        <FocusRotationLimit focus={focus} controlsRef={controlsRef} />
         <CameraRig target={target} controlsRef={controlsRef} />
 
         {/* LOOK: glow on bright lights, dark edges, filmic colours */}

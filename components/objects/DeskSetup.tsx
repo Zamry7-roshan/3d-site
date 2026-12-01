@@ -46,6 +46,11 @@ export default function DeskSetup({
 
   useCursor(hot);
 
+  // The screens are HTML laid on top of the 3D scene, so a screen that is
+  // not the one you zoomed into would draw over it (the laptop over the
+  // monitor). Only show a screen at the desk view or when it is the zoomed one.
+  const showScreen = (id: ScreenId) => focus === null || focus === id;
+
   const toggleLamp = () => {
     setLampOn((on) => !on);
     refreshShadows(gl); // refresh shadows once for the new light state
@@ -160,26 +165,32 @@ export default function DeskSetup({
         }}
       />
 
-      <Monitor
-        scene={scene}
-        focused={focus === "monitor"}
-        onFocus={() => onFocus("monitor")}
-        onFrame={(frame) => onScreen("monitor", frame)}
-      />
+      {showScreen("monitor") && (
+        <Monitor
+          scene={scene}
+          focused={focus === "monitor"}
+          onFocus={() => onFocus("monitor")}
+          onFrame={(frame) => onScreen("monitor", frame)}
+        />
+      )}
 
-      <Laptop
-        scene={scene}
-        focused={focus === "laptop"}
-        onFocus={() => onFocus("laptop")}
-        onFrame={(frame) => onScreen("laptop", frame)}
-      />
+      {showScreen("laptop") && (
+        <Laptop
+          scene={scene}
+          focused={focus === "laptop"}
+          onFocus={() => onFocus("laptop")}
+          onFrame={(frame) => onScreen("laptop", frame)}
+        />
+      )}
 
-      <Phone
-        scene={scene}
-        focused={focus === "phone"}
-        onFocus={() => onFocus("phone")}
-        onFrame={(frame) => onScreen("phone", frame)}
-      />
+      {showScreen("phone") && (
+        <Phone
+          scene={scene}
+          focused={focus === "phone"}
+          onFocus={() => onFocus("phone")}
+          onFrame={(frame) => onScreen("phone", frame)}
+        />
+      )}
     </>
   );
 }
