@@ -6,12 +6,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type SyntheticEvent,
 } from "react";
 import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 
 import { LiveClock, CLOCK_LABEL } from "./ScreenClock";
+import { HTML_RES } from "../Responsive";
 
 // =====================================
 // TYPES (exported so DigitalDesk / DeskSetup can import from here)
@@ -44,9 +46,9 @@ const MATCH = /ultrawide.*screen/i;
 // (Text sizes in MonitorUI.tsx are in these pixels: 15px is easy to read.)
 const PX_WIDTH = 1500;
 
-// SHARPNESS vs SPEED: the page is drawn RES times bigger and scaled down.
-// The monitor is very wide, so 1.5 keeps it smooth. 2 = sharper, 1 = fastest.
-const RES = 1.5;
+// SHARPNESS: the page is drawn RES times bigger and scaled down, so text stays
+// crisp when the camera zooms in. 2 = sharp. 1 = off (faster). Try 1.5 if slow.
+const RES = HTML_RES;
 
 const UP_HINT = new THREE.Vector3(0, 1, 0);
 const TILT_DEG = 0;
@@ -66,7 +68,7 @@ const stop = (e: SyntheticEvent) => e.stopPropagation();
 
 function findScreenMesh(
   root: THREE.Object3D,
-  match: RegExp
+  match: RegExp,
 ): THREE.Mesh | null {
   let result: THREE.Mesh | null = null;
 
@@ -118,7 +120,7 @@ function getScreenFrame(
   mesh: THREE.Mesh,
   upHint: THREE.Vector3,
   flipFacing: boolean,
-  tiltDeg: number
+  tiltDeg: number,
 ): ScreenFrame {
   mesh.updateWorldMatrix(true, false);
 
@@ -173,7 +175,7 @@ function getScreenFrame(
   const axisA = new THREE.Vector3(
     Math.abs(normal.y) < 0.9 ? 0 : 1,
     Math.abs(normal.y) < 0.9 ? 1 : 0,
-    0
+    0,
   );
 
   axisA.addScaledVector(normal, -axisA.dot(normal)).normalize();
@@ -266,7 +268,7 @@ function getScreenFrame(
     .addScaledVector(up, (minU + maxU) * 0.5);
 
   const quaternion = new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(right, up, normal)
+    new THREE.Matrix4().makeBasis(right, up, normal),
   );
 
   return {
@@ -282,10 +284,12 @@ function getScreenFrame(
 
 // =====================================
 // YOUR PROJECTS  (edit this list to add your own)
-// - The monitor tabs, the "all" grid and the project pages are built from it.
+// - Each project becomes one panel on the monitor.
 // - EDI uses the text from your 2D site. The others are placeholders.
 // - Put screenshots / recordings in  public/projects/  and set  image  or  video:
 //     image: "/projects/edi.png"      video: "/projects/edi.mp4"
+//   With neither, the panel shows a generated cover.
+// - links: buttons shown under the description (GitHub, live site...)
 // =====================================
 
 export interface ReadmeSection {
@@ -294,13 +298,19 @@ export interface ReadmeSection {
   bullets?: string[];
 }
 
+export interface ProjectLink {
+  label: string;
+  href: string;
+}
+
 export interface Project {
-  id: string; // used for the tab and the terminal path (~/projects/<id>)
-  tab: string; // short name in the tab bar
-  title: string; // big title on the project page
+  id: string;
+  title: string;
   tagline: string;
   caption: string; // small text under the picture / recording
-  accent: string; // 6-digit hex, used for the glow on the card
+  accent: string; // 6-digit hex, glow colour of the panel
+  stack: string[];
+  links?: ProjectLink[];
   image?: string;
   video?: string;
   readme: ReadmeSection[];
@@ -309,12 +319,13 @@ export interface Project {
 export const PROJECTS: Project[] = [
   {
     id: "edi",
-    tab: "edi",
     title: "EDI",
     tagline: "An AI spreadsheet that runs on your own machine.",
     caption:
       "In the recording: a sales sheet loaded, revenue charted by product, questions about the top seller and revenue by month, then a formula written from a plain English description.",
-    accent: "#f1a45f",
+    accent: "#5ad1ff",
+    stack: ["Python", "FastAPI", "LangChain", "SQLite"],
+    links: [{ label: "GitHub", href: "https://github.com/illeniall239" }], // put the repo link
     // video: "/projects/edi.mp4",
     readme: [
       {
@@ -345,11 +356,11 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "resumewesume",
-    tab: "resumewesume",
     title: "ResumeWesume",
     tagline: "Add a one-line description here.",
     caption: "Add a sentence about what the picture or recording shows.",
-    accent: "#f27fa8",
+    accent: "#6ea8ff",
+    stack: ["Next.js", "TypeScript"],
     readme: [
       {
         heading: "Why I built it",
@@ -363,11 +374,11 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "bandsy",
-    tab: "bandsy",
     title: "Bandsy",
     tagline: "Add a one-line description here.",
     caption: "Add a sentence about what the picture or recording shows.",
-    accent: "#6fe3b5",
+    accent: "#9b8cff",
+    stack: ["React", "Node.js"],
     readme: [
       {
         heading: "Why I built it",
@@ -381,11 +392,11 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "mentora",
-    tab: "mentora",
     title: "Mentora",
     tagline: "The editor stays locked until your plan holds up.",
     caption: "Add a sentence about what the picture or recording shows.",
-    accent: "#9b8cff",
+    accent: "#7fb2ff",
+    stack: ["Next.js", "LLM"],
     readme: [
       {
         heading: "Why I built it",
@@ -399,11 +410,11 @@ export const PROJECTS: Project[] = [
   },
   {
     id: "naqsha",
-    tab: "naqsha",
     title: "Naqsha",
     tagline: "Your AI already started coding. Did anyone agree what to build?",
     caption: "Add a sentence about what the picture or recording shows.",
-    accent: "#f1a45f",
+    accent: "#8fd0ff",
+    stack: ["Next.js", "LLM"],
     readme: [
       {
         heading: "Why I built it",
@@ -419,9 +430,8 @@ export const PROJECTS: Project[] = [
 
 // =====================================
 // MONITOR SCREEN UI
-// A "signal chain": one glowing diamond per project (the same diamond as the
-// hotspots) along a line. Pick one and its page opens underneath.
-// Colours come from the hotspot glow. Nothing here animates, so it stays light.
+// A row of panels. Click one and it opens wide, the others fold into slim strips.
+// Blue theme, same family as the laptop and phone. Change the colours in T.
 // =====================================
 
 const FONT_UI =
@@ -429,409 +439,660 @@ const FONT_UI =
 const FONT_MONO =
   'var(--font-mono), "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 
-const H = {
-  bg: "#05070f",
-  panel: "#0a1020",
-  line: "rgba(127,166,255,0.22)",
-  ink: "#e1ecff", // diamond outline
-  soft: "#cfe0ff", // diamond centre glow
-  mid: "#9bbcff", // ripple ring
-  glow: "#7fa6ff", // main hotspot glow
-  dim: "#6f7fa6",
+const T = {
+  bg: "#060913",
+  panel: "#0b1120",
+  panelHi: "#101a33",
+  line: "#1b2745",
+  text: "#e8ecf8",
+  dim: "#7b86a3",
+  blue: "#6ea8ff",
+  cyan: "#5ad1ff",
+  violet: "#9b8cff",
 };
 
-const VISITORS = "1 here · 2,431 visitors"; // replace with your real counter later
-const PAD = 28;
+const ACCENT_GRADIENT = `linear-gradient(135deg, ${T.cyan}, ${T.blue} 50%, ${T.violet})`;
 
-// the hotspot diamond, as a tiny SVG
-function Diamond({
-  size,
-  active = false,
-  fillOnly = false,
-}: {
-  size: number;
-  active?: boolean;
-  fillOnly?: boolean;
-}) {
-  const c = size / 2;
-  const w = size * 0.34;
-  const h = size * 0.5;
+const gradientText: CSSProperties = {
+  background: ACCENT_GRADIENT,
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  WebkitTextFillColor: "transparent",
+};
 
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      aria-hidden
-      style={{ display: "block", flexShrink: 0 }}
-    >
-      {active && <circle cx={c} cy={c} r={c} fill="rgba(127,166,255,0.2)" />}
-      <polygon
-        points={`${c},${c - h} ${c + w},${c} ${c},${c + h} ${c - w},${c}`}
-        fill={active || fillOnly ? "rgba(165,195,255,0.38)" : "none"}
-        stroke={active || fillOnly ? H.ink : H.dim}
-        strokeWidth={size > 20 ? 1.8 : 1.2}
-        strokeLinejoin="round"
-      />
-      {active && <circle cx={c} cy={c} r={size * 0.06} fill="#ffffff" />}
-    </svg>
-  );
-}
+const STRIP_WIDTH = 96; // width of a folded panel (design px)
 
-// =====================================
-// TOP BAR
-// =====================================
+const pad = (n: number) => String(n).padStart(2, "0");
 
-function TopBar({ project }: { project: Project }) {
+export type MonitorMode = "preview" | "story";
+
+function Header({ total }: { total: number }) {
   return (
     <header
       style={{
-        height: 24,
-        flexShrink: 0,
         display: "flex",
-        alignItems: "center",
         justifyContent: "space-between",
+        alignItems: "center",
+        flexShrink: 0,
         fontFamily: FONT_MONO,
         fontSize: 13,
-        letterSpacing: 1.5,
-        color: H.dim,
+        letterSpacing: 3,
       }}
     >
-      <span>
-        projects <span style={{ color: H.line }}>/</span>{" "}
-        <span style={{ color: H.soft }}>{project.id}</span>
+      <span style={{ color: T.text }}>
+        SELECTED WORK <span style={{ color: T.blue }}>({pad(total)})</span>
       </span>
 
-      <LiveClock
-        style={{
-          color: H.ink,
-          fontFamily: FONT_UI,
-          fontSize: 15,
-          fontWeight: 600,
-          letterSpacing: 0,
-        }}
-      />
+      <span style={{ color: T.dim, letterSpacing: 2, fontSize: 12 }}>
+        click a panel · ← → to browse
+      </span>
 
-      <span style={{ letterSpacing: 1 }}>
-        <span style={{ color: H.glow }}>◆</span> {VISITORS} · {CLOCK_LABEL}
+      <span style={{ color: T.dim, letterSpacing: 1.5 }}>
+        <span style={{ color: T.blue }}>●</span> <LiveClock /> · {CLOCK_LABEL}
       </span>
     </header>
   );
 }
 
-// =====================================
-// DIAMOND RAIL (project picker)
-// =====================================
+// Generated cover, used when a project has no image or video yet.
+function Cover({ project, width = 470 }: { project: Project; width?: number }) {
+  const label = project.title.toUpperCase();
+  const size = Math.min(130, Math.floor(width / (label.length * 0.62)));
 
-function Rail({
-  openId,
-  onSelect,
-}: {
-  openId: string;
-  onSelect: (id: string) => void;
-}) {
   return (
-    <nav
+    <div
       style={{
         position: "relative",
-        flexShrink: 0,
-        display: "flex",
-        justifyContent: "space-between",
-        padding: "0 56px",
+        width: "100%",
+        height: "100%",
+        overflow: "hidden",
+        borderRadius: 16,
+        border: `1px solid ${T.line}`,
+        background: `radial-gradient(520px 320px at 15% 0%, ${project.accent}40, transparent 65%), radial-gradient(480px 300px at 100% 100%, ${T.violet}33, transparent 60%), #070b17`,
       }}
     >
-      {/* the line the diamonds sit on */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage:
+            "linear-gradient(rgba(110,168,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(110,168,255,0.07) 1px, transparent 1px)",
+          backgroundSize: "34px 34px",
+        }}
+      />
+
+      <span
+        style={{
+          position: "absolute",
+          left: 22,
+          top: 18,
+          fontFamily: FONT_MONO,
+          fontSize: 12,
+          letterSpacing: 2,
+          color: T.dim,
+        }}
+      >
+        ADD image OR video IN PROJECTS
+      </span>
+
       <span
         aria-hidden
         style={{
           position: "absolute",
-          left: 0,
-          right: 0,
-          top: 21,
-          height: 1,
-          background: `linear-gradient(90deg, transparent, ${H.line} 12%, ${H.line} 88%, transparent)`,
+          left: 20,
+          bottom: 6,
+          fontFamily: FONT_UI,
+          fontSize: size,
+          fontWeight: 800,
+          lineHeight: 1,
+          letterSpacing: -3,
+          color: "transparent",
+          WebkitTextStroke: `1.5px ${project.accent}88`,
+          whiteSpace: "nowrap",
+          userSelect: "none",
         }}
-      />
-
-      {PROJECTS.map((p) => {
-        const active = p.id === openId;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onSelect(p.id)}
-            style={{
-              position: "relative",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 6,
-              padding: 0,
-              border: "none",
-              background: "none",
-              cursor: "pointer",
-            }}
-          >
-            <span style={{ background: H.bg, padding: "0 16px" }}>
-              <Diamond size={44} active={active} />
-            </span>
-            <span
-              style={{
-                fontFamily: FONT_MONO,
-                fontSize: 13,
-                letterSpacing: 1,
-                color: active ? H.ink : H.dim,
-              }}
-            >
-              {p.tab}
-            </span>
-          </button>
-        );
-      })}
-    </nav>
+      >
+        {label}
+      </span>
+    </div>
   );
 }
-
-// =====================================
-// PROJECT PAGE
-// =====================================
 
 function Media({ project }: { project: Project }) {
   return (
     <div
       style={{
-        position: "relative",
-        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
         minHeight: 0,
-        overflow: "hidden",
-        borderRadius: 14,
-        background: "#03050b",
-        border: `1px solid ${H.line}`,
       }}
     >
-      {project.video ? (
-        <video
-          src={project.video}
-          autoPlay
-          muted
-          loop
-          playsInline
-          style={{ width: "100%", height: "100%", objectFit: "contain" }}
-        />
-      ) : project.image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={project.image}
-          alt={project.title}
-          style={{ width: "100%", height: "100%", objectFit: "contain" }}
-        />
-      ) : (
-        <div
-          style={{
-            height: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            textAlign: "center",
-            color: H.dim,
-          }}
-        >
-          <Diamond size={44} />
-          <p style={{ margin: 0, fontFamily: FONT_UI, fontSize: 16 }}>
-            Add a screenshot or recording
-          </p>
-          <p style={{ margin: 0, fontFamily: FONT_MONO, fontSize: 12 }}>
-            set image or video for &quot;{project.id}&quot; in PROJECTS
-          </p>
-        </div>
-      )}
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          borderRadius: 16,
+          overflow: "hidden",
+          background: "#070b17",
+          border: `1px solid ${T.line}`,
+        }}
+      >
+        {project.video ? (
+          <video
+            src={project.video}
+            autoPlay
+            muted
+            loop
+            playsInline
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        ) : project.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={project.image}
+            alt={project.title}
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        ) : (
+          <Cover project={project} />
+        )}
+      </div>
+
+      <p
+        style={{
+          margin: "12px 0 0",
+          flexShrink: 0,
+          fontFamily: FONT_MONO,
+          fontSize: 12,
+          lineHeight: 1.6,
+          color: T.dim,
+          display: "-webkit-box",
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: "vertical",
+          overflow: "hidden",
+        }}
+      >
+        {project.caption}
+      </p>
     </div>
   );
 }
 
-function Readme({ project }: { project: Project }) {
+function StoryBody({ project }: { project: Project }) {
   return (
-    <div
-      style={{
-        height: "100%",
-        boxSizing: "border-box",
-        overflowY: "auto",
-        padding: "24px 28px",
-        scrollbarWidth: "thin",
-        scrollbarColor: `${H.line} transparent`,
-      }}
-    >
-      {project.readme.map((section, i) => (
-        <div key={section.heading} style={{ marginTop: i === 0 ? 0 : 22 }}>
+    <>
+      {project.readme.map((section) => (
+        <div key={section.heading}>
           <h3
             style={{
               margin: "0 0 10px",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
               fontFamily: FONT_MONO,
-              fontSize: 12.5,
-              fontWeight: 500,
-              letterSpacing: 1.5,
-              color: H.mid,
+              fontSize: 12,
+              letterSpacing: 3,
+              color: T.blue,
+              textTransform: "uppercase",
             }}
           >
-            <Diamond size={14} fillOnly />
             {section.heading}
           </h3>
 
-          {section.paragraphs?.map((text, j) => (
+          {section.paragraphs?.map((text, i) => (
             <p
-              key={j}
+              key={i}
               style={{
                 margin: "0 0 12px",
-                fontFamily: FONT_UI,
-                fontSize: 15,
-                lineHeight: 1.65,
-                color: H.ink,
+                fontSize: 15.5,
+                lineHeight: 1.6,
+                color: T.text,
               }}
             >
               {text}
             </p>
           ))}
 
-          {section.bullets?.map((text, j) => (
+          {section.bullets?.map((text, i) => (
             <div
-              key={j}
+              key={i}
               style={{
                 display: "flex",
                 gap: 12,
-                margin: "0 0 9px",
-                fontFamily: FONT_UI,
-                fontSize: 15,
-                lineHeight: 1.65,
-                color: H.ink,
+                margin: "0 0 10px",
+                fontSize: 15.5,
+                lineHeight: 1.6,
+                color: T.text,
               }}
             >
-              <span
-                style={{
-                  width: 6,
-                  height: 6,
-                  marginTop: 10,
-                  flexShrink: 0,
-                  background: H.glow,
-                  transform: "rotate(45deg)",
-                }}
-              />
+              <span style={{ color: T.cyan }}>→</span>
               <span>{text}</span>
             </div>
           ))}
+
+          <div style={{ height: 14 }} />
         </div>
       ))}
+    </>
+  );
+}
+
+function Story({ project }: { project: Project }) {
+  return (
+    <div
+      style={{
+        height: "100%",
+        overflowY: "auto",
+        paddingRight: 10,
+        scrollbarWidth: "thin",
+        scrollbarColor: `${T.line} transparent`,
+      }}
+    >
+      <StoryBody project={project} />
     </div>
   );
 }
 
-function ProjectPage({ project }: { project: Project }) {
+function ModeToggle({
+  mode,
+  setMode,
+  accent,
+}: {
+  mode: MonitorMode;
+  setMode: (m: MonitorMode) => void;
+  accent: string;
+}) {
+  const options: { id: MonitorMode; label: string }[] = [
+    { id: "preview", label: "Preview" },
+    { id: "story", label: "Story" },
+  ];
+
   return (
     <div
       style={{
-        flex: 1,
-        minHeight: 0,
-        display: "grid",
-        gridTemplateColumns: "1.2fr 1fr",
-        gap: 14,
+        display: "inline-flex",
+        gap: 4,
+        padding: 4,
+        borderRadius: 999,
+        border: `1px solid ${T.line}`,
+        background: "rgba(8,12,25,0.7)",
       }}
     >
-      <div
+      {options.map((o) => {
+        const on = mode === o.id;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => setMode(o.id)}
+            style={{
+              padding: "6px 16px",
+              borderRadius: 999,
+              border: "none",
+              cursor: "pointer",
+              fontFamily: FONT_MONO,
+              fontSize: 12,
+              letterSpacing: 1.5,
+              color: on ? "#06101f" : T.dim,
+              background: on ? accent : "transparent",
+              transition: "background 0.2s ease, color 0.2s ease",
+            }}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function LinkButton({ link, accent }: { link: ProjectLink; accent: string }) {
+  const [hover, setHover] = useState(false);
+
+  return (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={stop}
+      onPointerDown={stop}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "9px 16px",
+        borderRadius: 999,
+        textDecoration: "none",
+        fontFamily: FONT_MONO,
+        fontSize: 12.5,
+        letterSpacing: 1,
+        color: hover ? "#06101f" : T.text,
+        background: hover ? accent : "transparent",
+        border: `1px solid ${hover ? accent : T.line}`,
+        transition:
+          "background 0.2s ease, color 0.2s ease, border-color 0.2s ease",
+        cursor: "pointer",
+      }}
+    >
+      {link.label} <span>↗</span>
+    </a>
+  );
+}
+
+function ActiveBody({
+  project,
+  index,
+  total,
+  mode,
+  setMode,
+}: {
+  project: Project;
+  index: number;
+  total: number;
+  mode: MonitorMode;
+  setMode: (m: MonitorMode) => void;
+}) {
+  const why = project.readme[0]?.paragraphs?.[0];
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        minWidth: 880,
+        height: "100%",
+        boxSizing: "border-box",
+        display: "grid",
+        gridTemplateColumns: "400px 1fr",
+        gap: 32,
+        padding: "26px 30px",
+      }}
+    >
+      {/* big outlined number behind the text */}
+      <span
+        aria-hidden
         style={{
-          minWidth: 0,
-          minHeight: 0,
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
+          position: "absolute",
+          left: 14,
+          bottom: -34,
+          fontFamily: FONT_UI,
+          fontSize: 230,
+          fontWeight: 800,
+          lineHeight: 1,
+          letterSpacing: -8,
+          color: "transparent",
+          WebkitTextStroke: `1.5px ${project.accent}33`,
+          userSelect: "none",
+          pointerEvents: "none",
         }}
       >
-        <h1
+        {pad(index + 1)}
+      </span>
+
+      {/* LEFT: text */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
+        }}
+      >
+        <p
           style={{
             margin: 0,
-            flexShrink: 0,
+            fontFamily: FONT_MONO,
+            fontSize: 12,
+            letterSpacing: 3,
+            color: T.dim,
+          }}
+        >
+          <span style={{ color: project.accent }}>●</span> {pad(index + 1)} /{" "}
+          {pad(total)}
+        </p>
+
+        <h2
+          style={{
+            margin: "14px 0 0",
             fontFamily: FONT_UI,
-            fontSize: 48,
+            fontSize: 54,
             fontWeight: 700,
-            lineHeight: 1,
+            lineHeight: 1.02,
             letterSpacing: -1,
             color: "#ffffff",
           }}
         >
           {project.title}
-        </h1>
+        </h2>
 
         <p
           style={{
-            margin: 0,
-            flexShrink: 0,
-            fontFamily: FONT_UI,
-            fontSize: 18,
-            color: H.mid,
+            margin: "12px 0 0",
+            fontSize: 19,
+            lineHeight: 1.35,
+            ...gradientText,
           }}
         >
           {project.tagline}
         </p>
 
-        <Media project={project} />
-
-        <p
-          style={{
-            margin: 0,
-            flexShrink: 0,
-            fontFamily: FONT_MONO,
-            fontSize: 12,
-            lineHeight: 1.6,
-            color: H.dim,
-          }}
+        <div
+          style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 20 }}
         >
-          {project.caption}
-        </p>
+          {project.stack.map((s) => (
+            <span
+              key={s}
+              style={{
+                padding: "5px 11px",
+                borderRadius: 9,
+                background: T.panelHi,
+                border: `1px solid ${T.line}`,
+                fontFamily: FONT_MONO,
+                fontSize: 12,
+                color: T.text,
+              }}
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+
+        {why && (
+          <p
+            style={{
+              margin: "22px 0 0",
+              fontSize: 15,
+              lineHeight: 1.6,
+              color: T.dim,
+              display: "-webkit-box",
+              WebkitLineClamp: 5,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            {why}
+          </p>
+        )}
+
+        {project.links && project.links.length > 0 && (
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              marginTop: "auto",
+              paddingTop: 16,
+            }}
+          >
+            {project.links.map((l) => (
+              <LinkButton key={l.label} link={l} accent={project.accent} />
+            ))}
+          </div>
+        )}
       </div>
 
+      {/* RIGHT: preview / story */}
       <div
         style={{
           position: "relative",
+          zIndex: 1,
+          display: "flex",
+          flexDirection: "column",
           minHeight: 0,
-          overflow: "hidden",
-          borderRadius: 16,
-          background: H.panel,
-          border: `1px solid ${H.line}`,
+          minWidth: 0,
         }}
       >
-        {/* big faint diamond behind the text */}
-        <span
-          aria-hidden
+        <div
           style={{
-            position: "absolute",
-            right: -30,
-            bottom: -50,
-            opacity: 0.1,
-            pointerEvents: "none",
+            display: "flex",
+            justifyContent: "flex-end",
+            marginBottom: 14,
           }}
         >
-          <Diamond size={300} />
-        </span>
+          <ModeToggle mode={mode} setMode={setMode} accent={project.accent} />
+        </div>
 
-        <div style={{ position: "relative", height: "100%" }}>
-          <Readme project={project} />
+        <div style={{ flex: 1, minHeight: 0 }}>
+          {mode === "preview" ? (
+            <Media project={project} />
+          ) : (
+            <Story project={project} />
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-// =====================================
-// MONITOR DESKTOP
-// =====================================
+function FoldedBody({
+  project,
+  index,
+  hover,
+}: {
+  project: Project;
+  index: number;
+  hover: boolean;
+}) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "22px 0",
+      }}
+    >
+      <span
+        style={{
+          fontFamily: FONT_MONO,
+          fontSize: 13,
+          letterSpacing: 2,
+          color: project.accent,
+        }}
+      >
+        {pad(index + 1)}
+      </span>
 
-function MonitorContent() {
-  const [openId, setOpenId] = useState<string>(PROJECTS[0].id);
-  const active = PROJECTS.find((p) => p.id === openId) ?? PROJECTS[0];
+      <span
+        style={{
+          writingMode: "vertical-rl",
+          transform: "rotate(180deg)",
+          fontFamily: FONT_UI,
+          fontSize: 22,
+          fontWeight: 600,
+          whiteSpace: "nowrap",
+          color: hover ? "#ffffff" : T.dim,
+          transition: "color 0.2s ease",
+        }}
+      >
+        {project.title}
+      </span>
 
+      <span
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: "50%",
+          background: project.accent,
+          opacity: hover ? 1 : 0.45,
+          transition: "opacity 0.2s ease",
+        }}
+      />
+    </div>
+  );
+}
+
+function Panel({
+  project,
+  index,
+  total,
+  active,
+  mode,
+  setMode,
+  onSelect,
+}: {
+  project: Project;
+  index: number;
+  total: number;
+  active: boolean;
+  mode: MonitorMode;
+  setMode: (m: MonitorMode) => void;
+  onSelect: () => void;
+}) {
+  const [hover, setHover] = useState(false);
+
+  return (
+    <div
+      onClick={active ? undefined : onSelect}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        position: "relative",
+        minWidth: 0,
+        minHeight: 0,
+        overflow: "hidden",
+        flex: active ? "1 1 0" : `0 0 ${STRIP_WIDTH}px`,
+        borderRadius: 22,
+        border: `1px solid ${active ? `${project.accent}66` : hover ? `${project.accent}44` : T.line}`,
+        background: active
+          ? `radial-gradient(760px 440px at 100% 0%, ${project.accent}26, transparent 60%), ${T.panel}`
+          : hover
+            ? T.panelHi
+            : T.panel,
+        cursor: active ? "default" : "pointer",
+        transition:
+          "flex 0.55s cubic-bezier(0.65, 0, 0.35, 1), background 0.3s ease, border-color 0.3s ease",
+      }}
+    >
+      {active ? (
+        <ActiveBody
+          project={project}
+          index={index}
+          total={total}
+          mode={mode}
+          setMode={setMode}
+        />
+      ) : (
+        <FoldedBody project={project} index={index} hover={hover} />
+      )}
+    </div>
+  );
+}
+
+function MonitorContent({
+  active,
+  select,
+  mode,
+  setMode,
+}: {
+  active: number;
+  select: (i: number) => void;
+  mode: MonitorMode;
+  setMode: (m: MonitorMode) => void;
+}) {
   return (
     <div
       style={{
@@ -840,18 +1101,332 @@ function MonitorContent() {
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        gap: 10,
-        padding: `14px ${PAD}px 18px`,
-        background: `radial-gradient(900px 420px at 85% -15%, rgba(127,166,255,0.18), transparent 60%), ${H.bg}`,
-        color: H.ink,
+        padding: "22px 36px 26px",
+        background: `radial-gradient(1000px 520px at 85% -10%, rgba(110,168,255,0.16), transparent 60%), radial-gradient(800px 460px at 0% 110%, rgba(155,140,255,0.10), transparent 60%), ${T.bg}`,
+        color: T.text,
         fontFamily: FONT_UI,
         WebkitFontSmoothing: "antialiased",
         overflow: "hidden",
       }}
     >
-      <TopBar project={active} />
-      <Rail openId={openId} onSelect={setOpenId} />
-      <ProjectPage project={active} />
+      <Header total={PROJECTS.length} />
+
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          gap: 10,
+          marginTop: 20,
+        }}
+      >
+        {PROJECTS.map((p, i) => (
+          <Panel
+            key={p.id}
+            project={p}
+            index={i}
+            total={PROJECTS.length}
+            active={i === active}
+            mode={mode}
+            setMode={setMode}
+            onSelect={() => select(i)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// =====================================
+// MONITOR ON A PHONE
+// Full-screen page with the same projects, one tap-to-open card each.
+// (Used by DigitalDesk.tsx when the visitor is on a phone.)
+// =====================================
+
+function MobileProject({
+  project,
+  index,
+  open,
+  onToggle,
+}: {
+  project: Project;
+  index: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const [mode, setMode] = useState<MonitorMode>("preview");
+  const why = project.readme[0]?.paragraphs?.[0];
+
+  return (
+    <div
+      style={{
+        borderRadius: 20,
+        overflow: "hidden",
+        border: `1px solid ${open ? `${project.accent}66` : T.line}`,
+        background: open
+          ? `radial-gradient(420px 260px at 100% 0%, ${project.accent}26, transparent 60%), ${T.panel}`
+          : T.panel,
+        transition: "border-color 0.3s ease",
+      }}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        style={{
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          gap: 14,
+          padding: "16px",
+          background: "transparent",
+          border: "none",
+          textAlign: "left",
+          color: T.text,
+          cursor: "pointer",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: FONT_MONO,
+            fontSize: 13,
+            letterSpacing: 2,
+            color: project.accent,
+          }}
+        >
+          {pad(index + 1)}
+        </span>
+
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span
+            style={{
+              display: "block",
+              fontFamily: FONT_UI,
+              fontSize: 21,
+              fontWeight: 600,
+              color: "#ffffff",
+            }}
+          >
+            {project.title}
+          </span>
+          {!open && (
+            <span
+              style={{
+                display: "block",
+                marginTop: 3,
+                fontSize: 13.5,
+                lineHeight: 1.4,
+                color: T.dim,
+              }}
+            >
+              {project.tagline}
+            </span>
+          )}
+        </span>
+
+        <span
+          style={{
+            fontSize: 24,
+            lineHeight: 1,
+            color: T.dim,
+            transform: open ? "rotate(45deg)" : "none",
+            transition: "transform 0.25s ease",
+          }}
+        >
+          +
+        </span>
+      </button>
+
+      {open && (
+        <div style={{ padding: "0 16px 18px" }}>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 17,
+              lineHeight: 1.4,
+              ...gradientText,
+            }}
+          >
+            {project.tagline}
+          </p>
+
+          <div
+            style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}
+          >
+            {project.stack.map((item) => (
+              <span
+                key={item}
+                style={{
+                  padding: "5px 11px",
+                  borderRadius: 9,
+                  background: T.panelHi,
+                  border: `1px solid ${T.line}`,
+                  fontFamily: FONT_MONO,
+                  fontSize: 12,
+                  color: T.text,
+                }}
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+
+          <div style={{ margin: "18px 0 14px" }}>
+            <ModeToggle mode={mode} setMode={setMode} accent={project.accent} />
+          </div>
+
+          {mode === "preview" ? (
+            <>
+              <div
+                style={{
+                  aspectRatio: "16 / 10",
+                  borderRadius: 14,
+                  overflow: "hidden",
+                  background: "#070b17",
+                  border: `1px solid ${T.line}`,
+                }}
+              >
+                {project.video ? (
+                  <video
+                    src={project.video}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                    }}
+                  />
+                ) : project.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={project.image}
+                    alt={project.title}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                    }}
+                  />
+                ) : (
+                  <Cover project={project} width={300} />
+                )}
+              </div>
+
+              <p
+                style={{
+                  margin: "10px 0 0",
+                  fontFamily: FONT_MONO,
+                  fontSize: 12,
+                  lineHeight: 1.6,
+                  color: T.dim,
+                }}
+              >
+                {project.caption}
+              </p>
+
+              {why && (
+                <p
+                  style={{
+                    margin: "16px 0 0",
+                    fontSize: 15,
+                    lineHeight: 1.6,
+                    color: T.text,
+                  }}
+                >
+                  {why}
+                </p>
+              )}
+            </>
+          ) : (
+            <StoryBody project={project} />
+          )}
+
+          {project.links && project.links.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                marginTop: 16,
+              }}
+            >
+              {project.links.map((l) => (
+                <LinkButton key={l.label} link={l} accent={project.accent} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MonitorMobile() {
+  const [open, setOpen] = useState(0);
+
+  return (
+    <div
+      style={{
+        minHeight: "100%",
+        boxSizing: "border-box",
+        padding: "20px 18px calc(40px + env(safe-area-inset-bottom, 0px))",
+        background: `radial-gradient(520px 360px at 100% 0%, rgba(110,168,255,0.18), transparent 60%), radial-gradient(420px 320px at 0% 100%, rgba(155,140,255,0.12), transparent 60%), ${T.bg}`,
+        color: T.text,
+        fontFamily: FONT_UI,
+        WebkitFontSmoothing: "antialiased",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          fontFamily: FONT_MONO,
+          fontSize: 12,
+          letterSpacing: 2.5,
+          color: T.dim,
+        }}
+      >
+        <span>
+          SELECTED WORK{" "}
+          <span style={{ color: T.blue }}>({pad(PROJECTS.length)})</span>
+        </span>
+        <span>
+          <LiveClock /> · {CLOCK_LABEL}
+        </span>
+      </div>
+
+      <h1
+        style={{
+          margin: "20px 0 8px",
+          fontSize: 42,
+          fontWeight: 700,
+          lineHeight: 1.04,
+          letterSpacing: -1,
+          color: "#ffffff",
+        }}
+      >
+        Things I&apos;ve
+        <br />
+        <span style={gradientText}>built.</span>
+      </h1>
+      <p style={{ margin: "0 0 22px", fontSize: 14.5, color: T.dim }}>
+        Tap a project to open it.
+      </p>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {PROJECTS.map((p, i) => (
+          <MobileProject
+            key={p.id}
+            project={p}
+            index={i}
+            open={open === i}
+            onToggle={() => setOpen(open === i ? -1 : i)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -868,6 +1443,46 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
   useEffect(() => {
     onFrameRef.current = onFrame;
   }, [onFrame]);
+
+  // which project panel is open, and whether it shows the preview or the story
+  const [active, setActive] = useState(0);
+  const [mode, setMode] = useState<MonitorMode>("preview");
+
+  const select = (i: number) => {
+    setActive(i);
+    setMode("preview");
+  };
+
+  // Go back to the first project shortly after the camera leaves the screen.
+  useEffect(() => {
+    if (focused) return;
+
+    const id = window.setTimeout(() => {
+      setActive(0);
+      setMode("preview");
+    }, 1800);
+
+    return () => window.clearTimeout(id);
+  }, [focused]);
+
+  // Left / right arrow keys browse the projects while zoomed in.
+  useEffect(() => {
+    if (!focused) return;
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") {
+        setActive((i) => Math.min(PROJECTS.length - 1, i + 1));
+        setMode("preview");
+      }
+      if (e.key === "ArrowLeft") {
+        setActive((i) => Math.max(0, i - 1));
+        setMode("preview");
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focused]);
 
   // Hide the model's default display so it never shows around the edges.
   useEffect(() => {
@@ -928,9 +1543,7 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <planeGeometry
-          args={[width * HIT_PADDING_X, height * HIT_PADDING_Y]}
-        />
+        <planeGeometry args={[width * HIT_PADDING_X, height * HIT_PADDING_Y]} />
 
         <meshBasicMaterial
           color="#ffffff"
@@ -965,7 +1578,12 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
           className="relative overflow-hidden"
         >
           <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
-            <MonitorContent />
+            <MonitorContent
+              active={active}
+              select={select}
+              mode={mode}
+              setMode={setMode}
+            />
           </div>
 
           {/* Glass effect */}

@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useCursor } from "@react-three/drei";
 import type { ScreenFrame } from "./Monitor";
+import { isMobileViewport } from "../Responsive";
 
 // =====================================
 // YOUR MUSIC
@@ -26,11 +27,15 @@ export const PLAYLIST: Track[] = [
 
 const VOLUME = 0.8;
 
-// HOW FAR THE CAMERA STOPS WHEN YOU CLICK THE RADIO
-// The camera now frames the WHOLE radio (knobs and buttons too), not just the
+// HOW FAR THE CAMERA STOPS WHEN YOU CLICK THE RADIO (desktop)
+// The camera frames the WHOLE radio (knobs and buttons too), not just the
 // small screen. 1 = radio touches the edges of the window.
 // Bigger number = further away (try 1.3 close ... 1.8 far).
 const ZOOM_MARGIN = 1.45;
+
+// On a phone the camera goes close to the SCREEN instead, so the tap areas
+// (left = previous, middle = play / pause, right = next) are big enough.
+const MOBILE_ZOOM_MARGIN = 1.2;
 
 // The radio screen mesh in the GLB is called "Object_9.004"
 // (three.js may remove the dot, so both spellings are matched)
@@ -87,7 +92,9 @@ export function useRadioPlayer(): RadioPlayer {
 
     audio.addEventListener("play", () => setPlaying(true));
     audio.addEventListener("pause", () => setPlaying(false));
-    audio.addEventListener("ended", () => playTrackRef.current(indexRef.current + 1));
+    audio.addEventListener("ended", () =>
+      playTrackRef.current(indexRef.current + 1),
+    );
     audio.addEventListener("error", () => {
       setError(true);
       setPlaying(false);
@@ -230,7 +237,7 @@ function getDisplay(): DisplayCanvas {
 }
 
 const FONT = '"Bebas Neue", "Arial Narrow", Impact, sans-serif';
-const MONO = 'ui-monospace, Menlo, Consolas, monospace';
+const MONO = "ui-monospace, Menlo, Consolas, monospace";
 const ACCENT = "#5ad1ff";
 const WARM = "#ffb45e";
 
@@ -454,7 +461,9 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
   const up = new THREE.Vector3().crossVectors(normal, right).normalize();
 
   const width =
-    Math.abs(right.x) * size.x + Math.abs(right.y) * size.y + Math.abs(right.z) * size.z;
+    Math.abs(right.x) * size.x +
+    Math.abs(right.y) * size.y +
+    Math.abs(right.z) * size.z;
   const height =
     Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z;
 
@@ -462,19 +471,30 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
     new THREE.Matrix4().makeBasis(right, up, normal),
   );
 
-  // Size the camera should frame: the whole radio, with some breathing room.
+  // Size the camera should frame: the whole radio on desktop, the screen on a phone.
   // (The display plane below still uses the real screen size.)
-  let frameWidth = width * 2.6;
-  let frameHeight = height * 2.6;
-  const radio = scene.getObjectByName("RADIO");
-  if (radio) {
-    const rs = new THREE.Box3().setFromObject(radio).getSize(new THREE.Vector3());
-    frameWidth =
-      (Math.abs(right.x) * rs.x + Math.abs(right.y) * rs.y + Math.abs(right.z) * rs.z) *
-      ZOOM_MARGIN;
-    frameHeight =
-      (Math.abs(up.x) * rs.x + Math.abs(up.y) * rs.y + Math.abs(up.z) * rs.z) *
-      ZOOM_MARGIN;
+  let frameWidth = width * MOBILE_ZOOM_MARGIN;
+  let frameHeight = height * MOBILE_ZOOM_MARGIN;
+
+  if (!isMobileViewport()) {
+    frameWidth = width * 2.6;
+    frameHeight = height * 2.6;
+    const radio = scene.getObjectByName("RADIO");
+    if (radio) {
+      const rs = new THREE.Box3()
+        .setFromObject(radio)
+        .getSize(new THREE.Vector3());
+      frameWidth =
+        (Math.abs(right.x) * rs.x +
+          Math.abs(right.y) * rs.y +
+          Math.abs(right.z) * rs.z) *
+        ZOOM_MARGIN;
+      frameHeight =
+        (Math.abs(up.x) * rs.x +
+          Math.abs(up.y) * rs.y +
+          Math.abs(up.z) * rs.z) *
+        ZOOM_MARGIN;
+    }
   }
 
   return {

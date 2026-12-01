@@ -13,7 +13,8 @@ import {
 import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 import type { ScreenFrame, ScreenObjectProps } from "./Monitor";
-import { LiveClock, useClock, CLOCK_CITY } from "./ScreenClock";
+import { LiveClock, CLOCK_CITY } from "./ScreenClock";
+import { HTML_RES } from "../Responsive";
 
 // =====================================
 // PHONE SCREEN CONFIG
@@ -24,7 +25,7 @@ const PX_WIDTH = 400;
 
 // SHARPNESS: the page is drawn RES times bigger and scaled down, so text stays
 // crisp when the camera zooms in. 2 = sharp. 1 = off (faster).
-const RES = 2;
+const RES = HTML_RES;
 
 // Phone lies flat, so (0,1,0) is useless. Its long edge runs along X; pick the end pointing away from the viewer.
 const UP_HINT = new THREE.Vector3(1, 0, 0);
@@ -55,9 +56,8 @@ const PROFILE = {
   cv: "/cv.pdf", // put your resume in  public/cv.pdf
 };
 
-
 // =====================================
-// LOOK  (colours taken from the hotspot glow, same family as laptop + monitor)
+// LOOK  (blue theme, same family as the room, hotspots, laptop and monitor)
 // Change these colours to retune the whole phone.
 // =====================================
 
@@ -67,17 +67,25 @@ const FONT_MONO =
   'var(--font-mono), "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 
 const T = {
-  bg: "#05070f",
-  panel: "#0a1020",
-  line: "rgba(127,166,255,0.22)",
-  ink: "#e1ecff", // diamond outline
-  soft: "#cfe0ff", // diamond centre glow
-  mid: "#9bbcff", // ripple ring
-  glow: "#7fa6ff", // main hotspot glow
-  dim: "#6f7fa6",
+  bg: "#060913",
+  card: "#0d1324",
+  line: "#1b2745",
+  text: "#e8ecf8",
+  dim: "#7b86a3",
+  blue: "#6ea8ff",
+  cyan: "#5ad1ff",
+  violet: "#9b8cff",
 };
 
-const BUTTON_GRADIENT = `linear-gradient(135deg, ${T.soft}, ${T.glow})`;
+const ACCENT_GRADIENT = `linear-gradient(135deg, ${T.cyan}, ${T.blue} 50%, ${T.violet})`;
+
+const gradientText: CSSProperties = {
+  background: ACCENT_GRADIENT,
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  WebkitTextFillColor: "transparent",
+};
 
 // =====================================
 // FIND SCREEN MESH
@@ -85,7 +93,7 @@ const BUTTON_GRADIENT = `linear-gradient(135deg, ${T.soft}, ${T.glow})`;
 
 function findScreenMesh(
   root: THREE.Object3D,
-  match: RegExp
+  match: RegExp,
 ): THREE.Mesh | null {
   let result: THREE.Mesh | null = null;
 
@@ -137,7 +145,7 @@ function getScreenFrame(
   mesh: THREE.Mesh,
   upHint: THREE.Vector3,
   flipFacing: boolean,
-  tiltDeg: number
+  tiltDeg: number,
 ): ScreenFrame {
   mesh.updateWorldMatrix(true, false);
 
@@ -192,7 +200,7 @@ function getScreenFrame(
   const axisA = new THREE.Vector3(
     Math.abs(normal.y) < 0.9 ? 0 : 1,
     Math.abs(normal.y) < 0.9 ? 1 : 0,
-    0
+    0,
   );
 
   axisA.addScaledVector(normal, -axisA.dot(normal)).normalize();
@@ -285,7 +293,7 @@ function getScreenFrame(
     .addScaledVector(up, (minU + maxU) * 0.5);
 
   const quaternion = new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(right, up, normal)
+    new THREE.Matrix4().makeBasis(right, up, normal),
   );
 
   return {
@@ -338,283 +346,124 @@ const MailIcon = () => (
 );
 
 const GithubIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden
+  >
     <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
   </svg>
 );
 
 const LinkedinIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden
+  >
     <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
   </svg>
 );
 
+const ArrowIcon = () => (
+  <Icon size={16}>
+    <line x1="7" y1="17" x2="17" y2="7" />
+    <polyline points="7 7 17 7 17 17" />
+  </Icon>
+);
+
 const DownloadIcon = () => (
-  <Icon size={18}>
+  <Icon size={20}>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
     <polyline points="7 10 12 15 17 10" />
     <line x1="12" y1="15" x2="12" y2="3" />
   </Icon>
 );
 
-const ArrowIcon = () => (
-  <Icon size={16}>
-    <line x1="7" y1="17" x2="17" y2="7" />
-    <polyline points="8 7 17 7 17 16" />
-  </Icon>
-);
-
-
-
-// =====================================
-// DOT-MATRIX CLOCK (5x7 pixel digits)
-// =====================================
-
-const GLYPHS: Record<string, string[]> = {
-  "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
-  "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
-  "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
-  "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
-  "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
-  "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
-  "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
-  "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
-  "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
-  "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
-  ":": ["0", "0", "1", "0", "1", "0", "0"],
-};
-
-function PixelText({
-  text,
-  cell,
-  gap,
-  color,
-}: {
-  text: string;
-  cell: number;
-  gap: number;
-  color: string;
-}) {
-  const pitch = cell + gap;
-  const rects: ReactNode[] = [];
-  let col = 0;
-
-  for (const ch of text) {
-    const glyph = GLYPHS[ch];
-    if (!glyph) {
-      col += 3;
-      continue;
-    }
-
-    const startCol = col;
-    glyph.forEach((row, r) => {
-      row.split("").forEach((bit, c) => {
-        if (bit !== "1") return;
-        rects.push(
-          <rect
-            key={`${startCol + c}-${r}`}
-            x={(startCol + c) * pitch}
-            y={r * pitch}
-            width={cell}
-            height={cell}
-            rx={1.5}
-            fill={color}
-          />
-        );
-      });
-    });
-
-    col += glyph[0].length + 1;
-  }
-
-  const width = Math.max(1, (col - 1) * pitch - gap);
-  const height = 7 * pitch - gap;
-
-  return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      style={{ display: "block" }}
-      aria-hidden
-    >
-      {rects}
-    </svg>
-  );
-}
-
-function PixelClock() {
-  const time = useClock("time");
-  return <PixelText text={time} cell={11} gap={2} color="#e1ecff" />;
-}
-
-
 // =====================================
 // PHONE SCREEN UI
-// Lock screen built around the hotspot: a glowing diamond with ripple rings
-// holds your initials, links sit underneath. Static, so it stays light.
+// Big headline, then three tap-able contact rows and a download button.
 // =====================================
 
 function StatusBar() {
   return (
     <div
       style={{
-        height: 44,
+        height: 42,
         flexShrink: 0,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         fontFamily: FONT_MONO,
-        fontSize: 13,
-        color: T.ink,
+        fontSize: 12.5,
+        letterSpacing: 1,
+        color: T.text,
       }}
     >
       <LiveClock variant="time" />
 
-      {/* camera dot */}
-      <span
-        style={{
-          width: 11,
-          height: 11,
-          borderRadius: "50%",
-          background: "#000",
-          border: `1px solid ${T.line}`,
-        }}
-      />
-
       <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor" aria-hidden>
+        <svg
+          width="16"
+          height="12"
+          viewBox="0 0 16 12"
+          fill="currentColor"
+          aria-hidden
+        >
           <rect x="0" y="8" width="3" height="4" rx="1" />
           <rect x="4.3" y="5.5" width="3" height="6.5" rx="1" />
           <rect x="8.6" y="3" width="3" height="9" rx="1" />
           <rect x="13" y="0" width="3" height="12" rx="1" opacity="0.35" />
         </svg>
-        <svg width="15" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-          <path d="M1 4.3a10 10 0 0 1 14 0M3.6 7a6.3 6.3 0 0 1 8.8 0" />
-          <circle cx="8" cy="10" r="1" fill="currentColor" stroke="none" />
-        </svg>
         <svg width="20" height="11" viewBox="0 0 20 11" fill="none" aria-hidden>
-          <rect x="0.5" y="0.5" width="16" height="10" rx="2.5" stroke="currentColor" opacity="0.6" />
-          <rect x="2" y="2" width="11" height="7" rx="1.5" fill="currentColor" />
-          <rect x="17.5" y="3.5" width="2" height="4" rx="1" fill="currentColor" opacity="0.6" />
+          <rect
+            x="0.5"
+            y="0.5"
+            width="16"
+            height="10"
+            rx="2.5"
+            stroke="currentColor"
+            opacity="0.6"
+          />
+          <rect
+            x="2"
+            y="2"
+            width="11"
+            height="7"
+            rx="1.5"
+            fill="currentColor"
+          />
+          <rect
+            x="17.5"
+            y="3.5"
+            width="2"
+            height="4"
+            rx="1"
+            fill="currentColor"
+            opacity="0.6"
+          />
         </svg>
       </span>
     </div>
   );
 }
 
-// The hotspot diamond: soft halo, ripple rings, bright outline, initials.
-function Hero() {
-  const words = PROFILE.name.split(" ").filter(Boolean);
-  const initials =
-    (words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "");
-
-  const diamond = (r: number) =>
-    `120,${120 - r} ${120 + r * 0.67},120 120,${120 + r} ${120 - r * 0.67},120`;
-
-  return (
-    <svg
-      viewBox="0 0 240 240"
-      preserveAspectRatio="xMidYMid meet"
-      aria-hidden
-      style={{ width: "100%", height: "100%", display: "block" }}
-    >
-      <defs>
-        <radialGradient id="phone-halo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#96b9ff" stopOpacity="0.5" />
-          <stop offset="45%" stopColor="#7da5ff" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#6e96ff" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      <circle cx="120" cy="120" r="118" fill="url(#phone-halo)" />
-
-      {[106, 82, 60].map((r, i) => (
-        <polygon
-          key={r}
-          points={diamond(r)}
-          fill="none"
-          stroke={T.mid}
-          strokeOpacity={0.14 + i * 0.16}
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-      ))}
-
-      <polygon
-        points={diamond(40)}
-        fill="rgba(165,195,255,0.16)"
-        stroke={T.ink}
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-
-      <text
-        x="120"
-        y="127"
-        textAnchor="middle"
-        fill="#ffffff"
-        style={{ fontFamily: FONT_UI, fontSize: 21, fontWeight: 700, letterSpacing: 1 }}
-      >
-        {initials}
-      </text>
-    </svg>
-  );
-}
-
-function Tile({
-  href,
-  icon,
-  label,
-}: {
-  href: string;
-  icon: ReactNode;
-  label: string;
-}) {
-  const [hover, setHover] = useState(false);
-
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      onClick={stop}
-      onPointerDown={stop}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 9,
-        padding: "16px 0 14px",
-        borderRadius: 18,
-        textDecoration: "none",
-        color: hover ? T.soft : T.ink,
-        background: T.panel,
-        border: `1px solid ${hover ? T.glow : T.line}`,
-        transition: "border-color 0.2s ease, color 0.2s ease",
-        cursor: "pointer",
-      }}
-    >
-      {icon}
-      <span style={{ fontFamily: FONT_MONO, fontSize: 12, letterSpacing: 1 }}>
-        {label}
-      </span>
-    </a>
-  );
-}
-
-function Pill({
+function ContactRow({
   href,
   external = true,
-  children,
-  style,
+  icon,
+  label,
+  value,
 }: {
   href: string;
   external?: boolean;
-  children: ReactNode;
-  style?: CSSProperties;
+  icon: ReactNode;
+  label: string;
+  value: string;
 }) {
   const [hover, setHover] = useState(false);
 
@@ -628,217 +477,350 @@ function Pill({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
+        flex: 1,
+        minHeight: 0,
+        maxHeight: 92,
+        boxSizing: "border-box",
         display: "flex",
         alignItems: "center",
-        gap: 12,
-        boxSizing: "border-box",
+        gap: 14,
+        padding: "0 16px",
+        borderRadius: 20,
         textDecoration: "none",
-        color: T.ink,
-        borderRadius: 999,
-        border: `1px solid ${hover ? T.glow : T.line}`,
-        background: T.panel,
-        transition: "border-color 0.2s ease",
+        color: T.text,
+        background: hover ? "rgba(110,168,255,0.10)" : T.card,
+        border: `1px solid ${hover ? "rgba(110,168,255,0.45)" : T.line}`,
+        transition: "background 0.2s ease, border-color 0.2s ease",
         cursor: "pointer",
-        ...style,
       }}
     >
-      {children}
+      <span
+        style={{
+          width: 44,
+          height: 44,
+          flexShrink: 0,
+          borderRadius: 14,
+          background: "rgba(110,168,255,0.12)",
+          color: T.blue,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {icon}
+      </span>
+
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span
+          style={{
+            display: "block",
+            fontFamily: FONT_MONO,
+            fontSize: 11,
+            letterSpacing: 3,
+            color: T.dim,
+          }}
+        >
+          {label}
+        </span>
+        <span
+          style={{
+            display: "block",
+            marginTop: 4,
+            fontFamily: FONT_UI,
+            fontSize: 14.5,
+            fontWeight: 600,
+            lineHeight: 1.25,
+            color: "#ffffff",
+            wordBreak: "break-all",
+          }}
+        >
+          {value}
+        </span>
+      </span>
+
+      <span
+        style={{
+          width: 34,
+          height: 34,
+          flexShrink: 0,
+          borderRadius: "50%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: hover ? "#06101f" : T.dim,
+          background: hover ? ACCENT_GRADIENT : "transparent",
+          border: `1px solid ${hover ? "transparent" : T.line}`,
+          transition: "background 0.2s ease, color 0.2s ease",
+        }}
+      >
+        <ArrowIcon />
+      </span>
     </a>
   );
 }
 
-function PhoneScreen() {
+function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
+  const [cvHover, setCvHover] = useState(false);
+
   return (
     <div
       style={{
+        position: "relative",
         width: "100%",
         height: "100%",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        padding: "0 20px 14px",
-        background: `radial-gradient(420px 320px at 50% 38%, rgba(127,166,255,0.14), transparent 65%), ${T.bg}`,
-        color: T.ink,
+        padding: showStatusBar ? "0 22px 16px" : "22px 22px 16px",
+        background: `radial-gradient(520px 380px at 100% 0%, rgba(110,168,255,0.20), transparent 60%), radial-gradient(420px 320px at 0% 100%, rgba(155,140,255,0.14), transparent 60%), ${T.bg}`,
+        color: T.text,
         fontFamily: FONT_UI,
         WebkitFontSmoothing: "antialiased",
         overflow: "hidden",
       }}
     >
-      <StatusBar />
-
-      {/* BIG DOT-MATRIX CLOCK */}
-      <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
-        <PixelClock />
-      </div>
-
-      {/* DATE */}
-      <p
+      {/* big outlined @ behind the headline */}
+      <span
+        aria-hidden
         style={{
-          margin: "14px 0 0",
-          textAlign: "center",
-          fontFamily: FONT_MONO,
-          fontSize: 11,
-          letterSpacing: 2.5,
-          color: T.dim,
-        }}
-      >
-        <span style={{ color: T.glow }}>◆</span>{" "}
-        <LiveClock variant="dateShort" /> · {CLOCK_CITY.toUpperCase()}
-      </p>
-
-      {/* HOTSPOT DIAMOND (takes whatever height is left) */}
-      <div style={{ flex: 1, minHeight: 130, margin: "6px 0 0" }}>
-        <Hero />
-      </div>
-
-      {/* NAME */}
-      <h1
-        style={{
-          margin: 0,
-          textAlign: "center",
+          position: "absolute",
+          right: -34,
+          top: 8,
           fontFamily: FONT_UI,
-          fontSize: 28,
-          fontWeight: 700,
-          lineHeight: 1.1,
-          letterSpacing: -0.5,
-          color: "#ffffff",
+          fontSize: 300,
+          fontWeight: 800,
+          lineHeight: 1,
+          color: "transparent",
+          WebkitTextStroke: "1.5px rgba(110,168,255,0.2)",
+          userSelect: "none",
+          pointerEvents: "none",
         }}
       >
-        {PROFILE.name}
-      </h1>
-      <p
-        style={{
-          margin: "8px 0 18px",
-          textAlign: "center",
-          fontSize: 14,
-          color: T.mid,
-        }}
-      >
-        {PROFILE.title}
-      </p>
+        @
+      </span>
 
-      {/* LINKS */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <Tile
-          href={`https://github.com/${PROFILE.github}`}
-          icon={<GithubIcon />}
-          label="github"
-        />
-        <Tile
-          href={`https://linkedin.com/in/${PROFILE.linkedin}`}
-          icon={<LinkedinIcon />}
-          label="linkedin"
-        />
-      </div>
-
-      <Pill
-        href={`mailto:${PROFILE.email}`}
-        external={false}
-        style={{ marginTop: 10, padding: "12px 18px" }}
-      >
-        <span style={{ color: T.glow, display: "flex" }}>
-          <MailIcon />
-        </span>
-        <span
-          style={{
-            flex: 1,
-            minWidth: 0,
-            fontFamily: FONT_MONO,
-            fontSize: 12,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {PROFILE.email}
-        </span>
-        <span style={{ color: T.dim, display: "flex" }}>
-          <ArrowIcon />
-        </span>
-      </Pill>
-
-      <Pill
-        href={PROFILE.awardUrl}
-        style={{ marginTop: 10, padding: "9px 16px 9px 10px" }}
-      >
-        <span
-          style={{
-            width: 30,
-            height: 30,
-            borderRadius: "50%",
-            background: "#ffffff",
-            color: "#000",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontWeight: 800,
-            fontSize: 12,
-            flexShrink: 0,
-          }}
-        >
-          W.
-        </span>
-        <span style={{ flex: 1, minWidth: 0, lineHeight: 1.2 }}>
-          <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, color: "#ffffff" }}>
-            Awwwards
-          </span>
-          <span style={{ display: "block", fontFamily: FONT_MONO, fontSize: 10.5, color: T.mid }}>
-            {PROFILE.award}
-          </span>
-        </span>
-        <span style={{ color: T.dim, display: "flex" }}>
-          <ArrowIcon />
-        </span>
-      </Pill>
-
-      {/* RESUME */}
-      <a
-        href={PROFILE.cv}
-        download
-        onClick={stop}
-        onPointerDown={stop}
-        style={{
-          marginTop: 10,
-          height: 58,
-          borderRadius: 999,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "0 10px 0 24px",
-          textDecoration: "none",
-          color: T.bg,
-          background: BUTTON_GRADIENT,
-          cursor: "pointer",
-        }}
-      >
-        <span style={{ fontSize: 15, fontWeight: 700 }}>Download my resume</span>
-        <span
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: "50%",
-            background: T.bg,
-            color: T.soft,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <DownloadIcon />
-        </span>
-      </a>
-
-      {/* home indicator */}
       <div
         style={{
-          width: 110,
-          height: 4,
-          borderRadius: 2,
-          background: "rgba(225,236,255,0.5)",
-          margin: "14px auto 0",
-          flexShrink: 0,
+          position: "relative",
+          zIndex: 1,
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
         }}
-      />
+      >
+        {showStatusBar && <StatusBar />}
+
+        {/* availability pill */}
+        <span
+          style={{
+            alignSelf: "flex-start",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 9,
+            marginTop: 10,
+            padding: "6px 12px",
+            borderRadius: 999,
+            border: `1px solid ${T.line}`,
+            background: "rgba(90,209,255,0.06)",
+            fontFamily: FONT_MONO,
+            fontSize: 11,
+            letterSpacing: 2.5,
+            color: T.cyan,
+          }}
+        >
+          <span className="relative flex h-2 w-2">
+            <span
+              className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
+              style={{ background: T.cyan }}
+            />
+            <span
+              className="relative inline-flex h-2 w-2 rounded-full"
+              style={{ background: T.cyan }}
+            />
+          </span>
+          OPEN TO PROJECTS
+        </span>
+
+        {/* headline */}
+        <h1
+          style={{
+            margin: "18px 0 0",
+            fontSize: 50,
+            fontWeight: 700,
+            lineHeight: 1.04,
+            letterSpacing: -1,
+            color: "#ffffff",
+          }}
+        >
+          Let&apos;s build
+          <br />
+          <span style={gradientText}>something.</span>
+        </h1>
+
+        <p
+          style={{
+            margin: "16px 0 0",
+            fontFamily: FONT_MONO,
+            fontSize: 12,
+            letterSpacing: 2.5,
+            color: T.text,
+          }}
+        >
+          {PROFILE.name.toUpperCase()}
+        </p>
+        <p style={{ margin: "5px 0 0", fontSize: 14, color: T.dim }}>
+          {PROFILE.title}
+        </p>
+        <p
+          style={{
+            margin: "10px 0 0",
+            fontFamily: FONT_MONO,
+            fontSize: 11.5,
+            letterSpacing: 2,
+            color: T.dim,
+          }}
+        >
+          {CLOCK_CITY.toUpperCase()} ·{" "}
+          <LiveClock variant="time" style={{ color: T.cyan }} />
+        </p>
+
+        {/* contact rows */}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            marginTop: 20,
+          }}
+        >
+          <ContactRow
+            href={`mailto:${PROFILE.email}`}
+            external={false}
+            icon={<MailIcon />}
+            label="EMAIL"
+            value={PROFILE.email}
+          />
+          <ContactRow
+            href={`https://linkedin.com/in/${PROFILE.linkedin}`}
+            icon={<LinkedinIcon />}
+            label="LINKEDIN"
+            value={PROFILE.linkedin}
+          />
+          <ContactRow
+            href={`https://github.com/${PROFILE.github}`}
+            icon={<GithubIcon />}
+            label="GITHUB"
+            value={PROFILE.github}
+          />
+        </div>
+
+        {/* award line */}
+        <a
+          href={PROFILE.awardUrl}
+          target="_blank"
+          rel="noreferrer"
+          onClick={stop}
+          onPointerDown={stop}
+          style={{
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            marginTop: 12,
+            textDecoration: "none",
+            color: T.dim,
+            fontSize: 13,
+          }}
+        >
+          <span
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              background: "#ffffff",
+              color: "#000",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 800,
+              fontSize: 12,
+              flexShrink: 0,
+            }}
+          >
+            W.
+          </span>
+          <span>
+            <span style={{ color: T.text, fontWeight: 600 }}>Awwwards</span> ·{" "}
+            {PROFILE.award}
+          </span>
+        </a>
+
+        {/* download button */}
+        <a
+          href={PROFILE.cv}
+          download
+          onClick={stop}
+          onPointerDown={stop}
+          onMouseEnter={() => setCvHover(true)}
+          onMouseLeave={() => setCvHover(false)}
+          style={{
+            flexShrink: 0,
+            height: 62,
+            marginTop: 14,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "0 22px",
+            borderRadius: 22,
+            textDecoration: "none",
+            background: ACCENT_GRADIENT,
+            color: "#06101f",
+            fontSize: 17,
+            fontWeight: 700,
+            filter: cvHover ? "brightness(1.1)" : "none",
+            transition: "filter 0.2s ease",
+            cursor: "pointer",
+          }}
+        >
+          <span>Download CV</span>
+          <DownloadIcon />
+        </a>
+
+        <div
+          style={{
+            width: 110,
+            height: 4,
+            borderRadius: 2,
+            background: "rgba(232,236,248,0.5)",
+            margin: "16px auto 0",
+            flexShrink: 0,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+// =====================================
+// PHONE ON A PHONE
+// The same screen, full size, without the fake status bar.
+// (Used by DigitalDesk.tsx when the visitor is on a phone.)
+// =====================================
+
+export function PhoneMobile() {
+  return (
+    <div
+      style={{
+        width: "100%",
+        maxWidth: 460,
+        margin: "0 auto",
+        height: "max(100%, 800px)",
+      }}
+    >
+      <PhoneScreen showStatusBar={false} />
     </div>
   );
 }
@@ -914,9 +896,7 @@ function Phone({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <planeGeometry
-          args={[width * HIT_PADDING_X, height * HIT_PADDING_Y]}
-        />
+        <planeGeometry args={[width * HIT_PADDING_X, height * HIT_PADDING_Y]} />
 
         <meshBasicMaterial
           color="#ffffff"

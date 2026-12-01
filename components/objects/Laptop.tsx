@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 import type { ScreenFrame, ScreenObjectProps } from "./Monitor";
 import { LiveClock, CLOCK_LABEL } from "./ScreenClock";
+import { HTML_RES } from "../Responsive";
 
 // =====================================
 // LAPTOP SCREEN CONFIG
@@ -25,7 +26,7 @@ const PX_WIDTH = 1280;
 
 // SHARPNESS: the page is drawn RES times bigger and scaled down, so text stays
 // crisp when the camera zooms in. 2 = sharp. 1 = off (faster).
-const RES = 2;
+const RES = HTML_RES;
 
 const UP_HINT = new THREE.Vector3(0, 1, 0);
 const TILT_DEG = 0;
@@ -147,7 +148,7 @@ const gradientText: CSSProperties = {
 
 function findScreenMesh(
   root: THREE.Object3D,
-  match: RegExp
+  match: RegExp,
 ): THREE.Mesh | null {
   let result: THREE.Mesh | null = null;
 
@@ -199,7 +200,7 @@ function getScreenFrame(
   mesh: THREE.Mesh,
   upHint: THREE.Vector3,
   flipFacing: boolean,
-  tiltDeg: number
+  tiltDeg: number,
 ): ScreenFrame {
   mesh.updateWorldMatrix(true, false);
 
@@ -254,7 +255,7 @@ function getScreenFrame(
   const axisA = new THREE.Vector3(
     Math.abs(normal.y) < 0.9 ? 0 : 1,
     Math.abs(normal.y) < 0.9 ? 1 : 0,
-    0
+    0,
   );
 
   axisA.addScaledVector(normal, -axisA.dot(normal)).normalize();
@@ -347,7 +348,7 @@ function getScreenFrame(
     .addScaledVector(up, (minU + maxU) * 0.5);
 
   const quaternion = new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(right, up, normal)
+    new THREE.Matrix4().makeBasis(right, up, normal),
   );
 
   return {
@@ -572,7 +573,14 @@ function RoleDetail({ job, index }: { job: Job; index: number }) {
           {job.period}
         </span>
 
-        <ul style={{ listStyle: "none", margin: "26px 0 0", padding: 0, maxWidth: 600 }}>
+        <ul
+          style={{
+            listStyle: "none",
+            margin: "26px 0 0",
+            padding: 0,
+            maxWidth: 600,
+          }}
+        >
           {job.points.map((point) => (
             <li
               key={point}
@@ -727,12 +735,278 @@ function LaptopContent({
       >
         <span style={{ letterSpacing: 3 }}>STACK</span>
         <span style={{ color: T.line }}>—</span>
-        <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px", color: T.text }}>
+        <span
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "4px 18px",
+            color: T.text,
+          }}
+        >
           {SKILLS.map((skill) => (
             <span key={skill}>{skill}</span>
           ))}
         </span>
       </footer>
+    </div>
+  );
+}
+
+// =====================================
+// LAPTOP ON A PHONE
+// Full-screen page: tap a role to open its details.
+// (Used by DigitalDesk.tsx when the visitor is on a phone.)
+// =====================================
+
+function MobileJob({
+  job,
+  index,
+  open,
+  onToggle,
+}: {
+  job: Job;
+  index: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div
+      style={{
+        borderRadius: 20,
+        overflow: "hidden",
+        border: `1px solid ${open ? "rgba(110,168,255,0.45)" : T.line}`,
+        background: open
+          ? "radial-gradient(420px 260px at 100% 0%, rgba(110,168,255,0.16), transparent 60%), #0d1324"
+          : T.panel,
+        transition: "border-color 0.3s ease",
+      }}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        style={{
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          gap: 14,
+          padding: "16px",
+          background: "transparent",
+          border: "none",
+          textAlign: "left",
+          color: T.text,
+          cursor: "pointer",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: FONT_MONO,
+            fontSize: 13,
+            color: open ? T.blue : T.dim,
+          }}
+        >
+          {pad(index + 1)}
+        </span>
+
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span
+            style={{
+              display: "block",
+              fontFamily: FONT_UI,
+              fontSize: 20,
+              fontWeight: 600,
+              color: open ? "#ffffff" : T.text,
+            }}
+          >
+            {job.company}
+          </span>
+          <span
+            style={{
+              display: "block",
+              marginTop: 2,
+              fontFamily: FONT_UI,
+              fontSize: 14,
+              color: T.dim,
+            }}
+          >
+            {job.role}
+          </span>
+        </span>
+
+        <span
+          style={{
+            fontFamily: FONT_MONO,
+            fontSize: 12,
+            color: open ? T.cyan : T.dim,
+          }}
+        >
+          {job.year}
+        </span>
+      </button>
+
+      {open && (
+        <div style={{ padding: "0 16px 18px" }}>
+          <span
+            style={{
+              display: "inline-block",
+              padding: "5px 12px",
+              borderRadius: 999,
+              border: `1px solid ${T.line}`,
+              background: "rgba(90,209,255,0.06)",
+              fontFamily: FONT_MONO,
+              fontSize: 12.5,
+              color: T.cyan,
+            }}
+          >
+            {job.period}
+          </span>
+          <span
+            style={{
+              marginLeft: 10,
+              fontSize: 13.5,
+              color: T.dim,
+            }}
+          >
+            {job.location}
+          </span>
+
+          <ul style={{ listStyle: "none", margin: "18px 0 0", padding: 0 }}>
+            {job.points.map((point) => (
+              <li
+                key={point}
+                style={{
+                  display: "flex",
+                  gap: 12,
+                  marginBottom: 10,
+                  fontSize: 15.5,
+                  lineHeight: 1.55,
+                  color: T.text,
+                }}
+              >
+                <span style={{ color: T.blue }}>→</span>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div
+            style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}
+          >
+            {job.stack.map((item) => (
+              <span
+                key={item}
+                style={{
+                  padding: "5px 11px",
+                  borderRadius: 9,
+                  background: "#0d1324",
+                  border: `1px solid ${T.line}`,
+                  fontFamily: FONT_MONO,
+                  fontSize: 12,
+                  color: T.text,
+                }}
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function LaptopMobile() {
+  const [open, setOpen] = useState(0);
+
+  return (
+    <div
+      style={{
+        minHeight: "100%",
+        boxSizing: "border-box",
+        padding: "20px 18px calc(40px + env(safe-area-inset-bottom, 0px))",
+        background: `radial-gradient(520px 360px at 100% 0%, rgba(110,168,255,0.18), transparent 60%), radial-gradient(420px 320px at 0% 100%, rgba(155,140,255,0.12), transparent 60%), ${T.bg}`,
+        color: T.text,
+        fontFamily: FONT_UI,
+        WebkitFontSmoothing: "antialiased",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          fontFamily: FONT_MONO,
+          fontSize: 12,
+          letterSpacing: 2.5,
+          color: T.dim,
+        }}
+      >
+        <span>
+          <span style={{ color: T.blue }}>EXPERIENCE</span>
+        </span>
+        <span>
+          <LiveClock /> · {CLOCK_LABEL}
+        </span>
+      </div>
+
+      <h1
+        style={{
+          margin: "20px 0 6px",
+          fontSize: 42,
+          fontWeight: 700,
+          lineHeight: 1.04,
+          letterSpacing: -1,
+          color: "#ffffff",
+        }}
+      >
+        Where I&apos;ve
+        <br />
+        <span style={gradientText}>worked.</span>
+      </h1>
+      <p
+        style={{
+          margin: "0 0 22px",
+          fontFamily: FONT_MONO,
+          fontSize: 12,
+          letterSpacing: 2.5,
+          color: T.dim,
+        }}
+      >
+        {NAME} / {HEADLINE}
+      </p>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {EXPERIENCE.map((job, i) => (
+          <MobileJob
+            key={`${job.company}-${i}`}
+            job={job}
+            index={i}
+            open={open === i}
+            onToggle={() => setOpen(open === i ? -1 : i)}
+          />
+        ))}
+      </div>
+
+      <p
+        style={{
+          margin: "28px 0 10px",
+          fontFamily: FONT_MONO,
+          fontSize: 12,
+          letterSpacing: 3,
+          color: T.dim,
+        }}
+      >
+        STACK
+      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px" }}>
+        {SKILLS.map((skill) => (
+          <span
+            key={skill}
+            style={{ fontFamily: FONT_MONO, fontSize: 13, color: T.text }}
+          >
+            {skill}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -820,9 +1094,7 @@ function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <planeGeometry
-          args={[width * HIT_PADDING_X, height * HIT_PADDING_Y]}
-        />
+        <planeGeometry args={[width * HIT_PADDING_X, height * HIT_PADDING_Y]} />
 
         <meshBasicMaterial
           color="#ffffff"

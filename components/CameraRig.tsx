@@ -22,9 +22,13 @@ export const HOME_TARGET: [number, number, number] = [3.2, 1.0, -3.9];
 // ORBIT LIMITS
 // =====================================
 
-// HOW FAR THE VISITOR CAN TURN AWAY FROM THE HOME VIEW (change these two numbers)
-const TURN_LEFT_RIGHT_DEG = 12; // each side (was 20)
-const TURN_UP_DOWN_DEG = 8; // each way
+// HOW FAR THE VISITOR CAN TURN AWAY FROM THE HOME VIEW (change these numbers)
+const TURN_LEFT_RIGHT_DEG = 12; // desktop, each side
+const TURN_UP_DOWN_DEG = 8; // desktop, each way
+
+// On a phone the view is narrow, so the visitor swipes sideways to look around the desk.
+const MOBILE_TURN_LEFT_RIGHT_DEG = 40; // phone, each side
+const MOBILE_TURN_UP_DOWN_DEG = 12; // phone, each way
 
 // angles and distance of the home view, worked out from HOME_POSITION and HOME_TARGET
 const homeOffset = new THREE.Vector3(
@@ -37,16 +41,26 @@ const homeAzimuth = Math.atan2(homeOffset.x, homeOffset.z);
 const homePolar = Math.acos(homeOffset.y / homeDistance);
 const toRad = THREE.MathUtils.degToRad;
 
-export const ORBIT_LIMITS = {
-  minDistance: 5, // zoom in: unchanged
-  maxDistance: homeDistance, // zoom out stops at the starting position
+export function getOrbitLimits(mobile: boolean) {
+  const leftRight = mobile ? MOBILE_TURN_LEFT_RIGHT_DEG : TURN_LEFT_RIGHT_DEG;
+  const upDown = mobile ? MOBILE_TURN_UP_DOWN_DEG : TURN_UP_DOWN_DEG;
 
-  minAzimuthAngle: homeAzimuth - toRad(TURN_LEFT_RIGHT_DEG),
-  maxAzimuthAngle: homeAzimuth + toRad(TURN_LEFT_RIGHT_DEG),
+  return {
+    minDistance: 5, // zoom in: unchanged
+    maxDistance: homeDistance, // zoom out stops at the starting position
 
-  minPolarAngle: homePolar - toRad(TURN_UP_DOWN_DEG),
-  maxPolarAngle: homePolar + toRad(TURN_UP_DOWN_DEG),
-};
+    minAzimuthAngle: homeAzimuth - toRad(leftRight),
+    maxAzimuthAngle: homeAzimuth + toRad(leftRight),
+
+    minPolarAngle: homePolar - toRad(upDown),
+    maxPolarAngle: homePolar + toRad(upDown),
+  };
+}
+
+export type OrbitLimits = ReturnType<typeof getOrbitLimits>;
+
+// desktop limits (kept under the old name so other files still work)
+export const ORBIT_LIMITS = getOrbitLimits(false);
 
 // =====================================
 // CAMERA ANIMATION
@@ -73,6 +87,7 @@ export interface ScreenTarget {
 interface CameraRigProps {
   target: ScreenTarget | null;
   controlsRef: RefObject<OrbitControlsImpl | null>;
+  limits?: OrbitLimits; // the limits to return to at the desk view
 }
 
 interface Tween {
@@ -95,13 +110,23 @@ const easeInOutCubic = (t: number) =>
 // CAMERA RIG
 // =====================================
 
-export default function CameraRig({ target, controlsRef }: CameraRigProps) {
+export default function CameraRig({
+  target,
+  controlsRef,
+  limits = ORBIT_LIMITS,
+}: CameraRigProps) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
 
   const tween = useRef<Tween | null>(null);
 
   const focusedRef = useRef(false);
   const hasFocusedBefore = useRef(false);
+
+  const limitsRef = useRef(limits);
+
+  useEffect(() => {
+    limitsRef.current = limits;
+  }, [limits]);
 
   // =====================================
   // HANDLE CAMERA TARGET CHANGES
@@ -224,17 +249,19 @@ export default function CameraRig({ target, controlsRef }: CameraRigProps) {
 
       // Return to desk view: the small turn limits come back.
       if (!focusedRef.current) {
-        controls.minDistance = ORBIT_LIMITS.minDistance;
+        const home = limitsRef.current;
 
-        controls.maxDistance = ORBIT_LIMITS.maxDistance;
+        controls.minDistance = home.minDistance;
 
-        controls.minPolarAngle = ORBIT_LIMITS.minPolarAngle;
+        controls.maxDistance = home.maxDistance;
 
-        controls.maxPolarAngle = ORBIT_LIMITS.maxPolarAngle;
+        controls.minPolarAngle = home.minPolarAngle;
 
-        controls.minAzimuthAngle = ORBIT_LIMITS.minAzimuthAngle;
+        controls.maxPolarAngle = home.maxPolarAngle;
 
-        controls.maxAzimuthAngle = ORBIT_LIMITS.maxAzimuthAngle;
+        controls.minAzimuthAngle = home.minAzimuthAngle;
+
+        controls.maxAzimuthAngle = home.maxAzimuthAngle;
 
         controls.enabled = true;
       }

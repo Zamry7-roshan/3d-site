@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useCursor } from "@react-three/drei";
+import { useIsMobile } from "../Responsive";
 
 export type HotspotId = "monitor" | "laptop" | "phone" | "radio" | "lamp";
 
@@ -25,6 +26,10 @@ const BOB_HEIGHT = 0.012;
 const BOB_SPEED = 1.4;
 const FADE_SPEED = 5;
 const HOVER_SCALE = 1.28;
+
+// PHONES: a diamond is never drawn smaller than this on screen (in pixels),
+// so a finger can hit it. The glow around it is part of this size.
+const MOBILE_MIN_PX = 96;
 
 // GLOW SETTINGS
 // GLOW_BOOST makes the colours brighter than white, which is what makes the
@@ -167,11 +172,13 @@ function Marker({
   position,
   phase,
   visible,
+  minPx,
   onClick,
 }: {
   position: THREE.Vector3;
   phase: number;
   visible: boolean;
+  minPx: number; // smallest size on screen in pixels (0 = no minimum)
   onClick: () => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -253,15 +260,27 @@ function Marker({
     material.color.setRGB(glow * 0.9, glow * 0.96, glow);
     ringMaterial.color.setRGB(glow * 0.8, glow * 0.9, glow);
 
+    // PHONES: grow the diamond when it would be too small to tap.
+    // size on screen (px) = SIZE * screen height / (2 * distance * tan(fov / 2))
+    let boost = 1;
+    if (minPx > 0) {
+      const camera = state.camera as THREE.PerspectiveCamera;
+      const distance = camera.position.distanceTo(group.position);
+      const pixels =
+        (SIZE * state.size.height) /
+        (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      boost = THREE.MathUtils.clamp(minPx / pixels, 1, 5);
+    }
+
     // Smooth size transition
-    const scale = SIZE * (1 + hover * (HOVER_SCALE - 1));
+    const scale = SIZE * (1 + hover * (HOVER_SCALE - 1)) * boost;
 
     sprite.scale.set(scale, scale, 1);
 
     // Expanding hover ripple
     const ripple = (t * 0.65 + phase) % 1;
 
-    const ringScale = SIZE * (0.65 + ripple * 0.8);
+    const ringScale = SIZE * (0.65 + ripple * 0.8) * boost;
 
     ring.scale.set(ringScale, ringScale, 1);
 
@@ -327,6 +346,7 @@ export default function Hotspots({
   onSelect: (id: HotspotId) => void;
 }) {
   const positions = useMemo(() => findPositions(scene), [scene]);
+  const mobile = useIsMobile();
 
   return (
     <>
@@ -341,6 +361,7 @@ export default function Hotspots({
             position={position}
             phase={i * 1.3}
             visible={visible}
+            minPx={mobile ? MOBILE_MIN_PX : 0}
             onClick={() => onSelect(marker.id)}
           />
         );
