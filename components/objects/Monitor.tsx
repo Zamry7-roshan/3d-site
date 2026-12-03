@@ -320,10 +320,11 @@ export interface Project {
 export const PROJECTS: Project[] = [
   {
     id: "freezones",
-    title: "Company Name", // the site header still says "CompanyName", rename if you like
+    title: "Company Name",
     tagline:
       "A business directory for UAE free zones, with verified companies and company insights.",
-    caption: "Add a sentence about what the picture or recording shows.",
+    caption:
+      "Built the CompanyName website to showcase free zone businesses with profiles and contacts.",
     accent: "#5ad1ff",
     stack: ["React", "Next.js", "TypeScript"],
     links: [
@@ -353,7 +354,8 @@ export const PROJECTS: Project[] = [
     id: "payoneer",
     title: "Payoneer Partners",
     tagline: "A partner hub for the Payoneer reseller and affiliate programs.",
-    caption: "Add a sentence about what the picture or recording shows.",
+    caption:
+      "showcase Payoneer's global events with easy browsing, filtering, and a responsive experience.",
     accent: "#ff6b4a",
     stack: ["React", "Next.js", "Vercel"],
     links: [{ label: "Live site", href: "https://payoneer-indol.vercel.app/" }],
@@ -379,7 +381,8 @@ export const PROJECTS: Project[] = [
     title: "Evo Ride",
     tagline:
       "Electric mobility platform connecting EV drivers and fleet owners.",
-    caption: "Add a sentence about what the picture or recording shows.",
+    caption:
+      "I designed this platform on Wix Studio to showcase electric vehicles.",
     accent: "#4ade80",
     stack: ["Wix", "Web Design", "Responsive"],
     links: [{ label: "Visit site", href: "https://www.evoride.us/" }],
@@ -405,7 +408,8 @@ export const PROJECTS: Project[] = [
     title: "DroneLeaf",
     tagline:
       "Operating system for autonomous drone missions, built in the UAE.",
-    caption: "Add a sentence about what the picture or recording shows.",
+    caption:
+      "Showcasing AI-powered drones, autonomous flight control, mission management, and advanced UAV technologies",
     accent: "#34d399",
     stack: ["WordPress", "Elementor", "Web Design"],
     links: [{ label: "Visit site", href: "https://droneleaf.io/" }],
@@ -431,7 +435,8 @@ export const PROJECTS: Project[] = [
     title: "Brocrypt",
     tagline:
       "Brocrypt.com: design, development and optimization for a smooth experience.",
-    caption: "Add a sentence about what the picture or recording shows.",
+    caption:
+      "High-performance websites and web apps built for speed, SEO, analytics, and measurable growth.",
     accent: "#9b8cff",
     stack: ["Design", "Development", "Optimization"],
     links: [{ label: "Visit site", href: "https://brocrypt.com" }],
@@ -506,11 +511,11 @@ function Header({ total }: { total: number }) {
       }}
     >
       <span style={{ color: T.text }}>
-        SELECTED WORK <span style={{ color: T.blue }}>({pad(total)})</span>
+        Work I've Done <span style={{ color: T.blue }}>({pad(total)})</span>
       </span>
 
       <span style={{ color: T.dim, letterSpacing: 2, fontSize: 12 }}>
-        click a panel · ← → to browse
+        {/* click a panel · ← → to browse */}
       </span>
 
       <span style={{ color: T.dim, letterSpacing: 1.5 }}>
@@ -558,7 +563,7 @@ function Cover({ project, width = 470 }: { project: Project; width?: number }) {
           color: T.dim,
         }}
       >
-        ADD image OR video IN PROJECTS
+        {/* ADD image OR video IN PROJECTS */}
       </span>
 
       <span
@@ -1415,7 +1420,7 @@ export function MonitorMobile() {
         }}
       >
         <span>
-          SELECTED WORK{" "}
+          Work I've Done{" "}
           <span style={{ color: T.blue }}>({pad(PROJECTS.length)})</span>
         </span>
         <span>
@@ -1462,7 +1467,7 @@ export function MonitorMobile() {
 
 // PHONE: a flat picture drawn on the monitor inside the 3D scene (see ScreenPanel.tsx).
 const MOBILE_CARD: CardData = {
-  eyebrow: "SELECTED WORK",
+  eyebrow: "Work I've Done",
   badge: `(${String(PROJECTS.length).padStart(2, "0")})`,
   title: ["Selected", "Projects."],
   rows: PROJECTS.map((p) => ({
