@@ -544,7 +544,7 @@ export default function Loader({ ready }: { ready?: boolean }) {
           }}
         >
           <span>
-            <span style={{ color: T.blue }}>●</span> RODHSN ZAMRY
+            <span style={{ color: T.blue }}>●</span> ROSHAN ZAMRY
           </span>
           <span className="ld-top-right">FRONTEND DEVELOPER</span>
         </div>

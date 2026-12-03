@@ -33,7 +33,6 @@ import CameraRig, {
   type OrbitControlsImpl,
 } from "./CameraRig";
 import { useIsMobile } from "./Responsive";
-import Loader from "./Loader";
 
 // =====================================
 // ZOOM SETTINGS
@@ -105,7 +104,7 @@ const FOCUS_ZOOM_OUT = 1.25;
 
 const BASE_FOV = 36; // computer, wide window: unchanged
 const MIN_HORIZONTAL_FOV_DESKTOP = 52; // degrees
-const MIN_HORIZONTAL_FOV_MOBILE = 42; // narrower on phones: closer, bigger objects
+const MIN_HORIZONTAL_FOV_MOBILE = 36; // narrower on phones: closer, bigger objects (try 32 to 40)
 const MAX_FOV = 80;
 
 // Kept outside the component so the React lint rule allows it.
@@ -457,7 +456,7 @@ export default function DigitalDesk() {
           near: 0.05, // small, so the camera can get close to the radio screen
           far: 100,
         }}
-        dpr={mobile ? [1, 1] : [1, 1.25]}
+        dpr={mobile ? [1, 1.5] : [1, 1.25]}
         gl={{
           antialias: false,
           alpha: false,
@@ -609,7 +608,7 @@ export default function DigitalDesk() {
         }}
       >
         <h1 className={mobile ? "text-xl font-bold" : "text-2xl font-bold"}>
-          rOSHAN zAMRY
+          Roshan Zamry
         </h1>
         <p className="text-sm text-gray-400">Frontend Developer</p>
       </div>
@@ -669,10 +668,6 @@ export default function DigitalDesk() {
       {showSheet && sheetId && (
         <MobileSheet id={sheetId} onClose={handleBlur} />
       )}
-
-      {/* PAGE LOADER: covers the scene while it loads, then opens like curtains.
-          "ready" = the model is loaded and the screens have reported their position. */}
-      <Loader ready={hasScreens} />
     </div>
   );
 }
