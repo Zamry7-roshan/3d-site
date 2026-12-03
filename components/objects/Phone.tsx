@@ -14,7 +14,7 @@ import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 import type { ScreenFrame, ScreenObjectProps } from "./Monitor";
 import { LiveClock, CLOCK_CITY } from "./ScreenClock";
-import { HTML_RES, useIsMobile } from "../Responsive";
+import { HTML_RES, DESK_VIEW_PICTURES, useIsMobile } from "../Responsive";
 import ScreenPlane, { type CardData } from "./ScreenPanel";
 
 // =====================================
@@ -840,6 +840,9 @@ const MOBILE_CARD: CardData = {
 
 function Phone({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
   const mobile = useIsMobile();
+  // Interactive HTML screen: computer only, and (with DESK_VIEW_PICTURES)
+  // only while zoomed in, so the diamonds can draw in front of the screens.
+  const showHtml = !mobile && (focused || !DESK_VIEW_PICTURES);
   const [hovered, setHovered] = useState(false);
 
   const onFrameRef = useRef(onFrame);
@@ -919,9 +922,10 @@ function Phone({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
       </mesh>
 
       {/* SCREEN UI - ALWAYS RENDERED, CLICKABLE WHEN ZOOMED IN */}
-      {/* On a phone the HTML overlay can drift away from the model, so a
-          picture is drawn inside the 3D scene instead (tap opens the full page). */}
-      {mobile ? (
+      {/* At the desk view (and always on a phone) a picture is drawn inside the
+          3D scene, so the diamonds show in front of it and it never drifts.
+          Zoomed in on a computer, the interactive HTML screen takes over. */}
+      {!showHtml ? (
         <ScreenPlane frame={frame} data={MOBILE_CARD} />
       ) : (
         <Html
