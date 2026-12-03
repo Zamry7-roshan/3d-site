@@ -42,6 +42,14 @@ export function useIsMobile(): boolean {
 }
 
 /**
+ * Computer, desk view: show the monitor / laptop / phone screens as pictures in
+ * the 3D scene (like on a phone), so the diamonds draw in front of them. The
+ * interactive HTML screen appears once you click in. false = HTML screens at
+ * the desk view too (but then they cover any diamond in front of them).
+ */
+export const DESK_VIEW_PICTURES = true;
+
+/**
  * How much bigger than the screen the HTML screens are drawn, then scaled down.
  * 2 = sharp. (Only used on a computer: mobile draws pictures instead.)
  */
