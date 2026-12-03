@@ -61,7 +61,7 @@ const MOBILE_FOCUS_SCALE: Partial<Record<ScreenId, number>> = {
 const MOBILE_SHEET: Partial<Record<ScreenId, boolean>> = {
   monitor: true,
   laptop: true,
-  phone: true, // the phone screen is now a picture in 3D too, so it opens the full page
+  phone: false,
 };
 
 // How long to wait for the camera to arrive before the page slides up (ms).
@@ -103,8 +103,8 @@ const FOCUS_ZOOM_OUT = 1.25;
 // =====================================
 
 const BASE_FOV = 36; // computer, wide window: unchanged
-const MIN_HORIZONTAL_FOV_DESKTOP = 52; // degrees
-const MIN_HORIZONTAL_FOV_MOBILE = 0; // narrower on phones: closer, bigger objects (try 32 to 40)
+const MIN_HORIZONTAL_FOV_DESKTOP = 0; // 0 = camera stays at BASE_FOV on every window shape (as before)
+const MIN_HORIZONTAL_FOV_MOBILE = 36; // narrower on phones: closer, bigger objects (try 32 to 40)
 const MAX_FOV = 80;
 
 // Kept outside the component so the React lint rule allows it.
