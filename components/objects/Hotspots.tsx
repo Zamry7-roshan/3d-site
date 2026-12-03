@@ -30,8 +30,8 @@ const HOVER_SCALE = 1.28;
 // DIAMOND SIZE ON SCREEN (in pixels, the glow around it included).
 // Same behaviour on phone and computer: the diamond is kept at least this big,
 // so it looks and works the same everywhere. Smaller number = smaller diamond.
-const MOBILE_MIN_PX = 30; // phones
-const DESKTOP_MIN_PX = 40; // computers
+const MOBILE_MIN_PX = 10; // phones
+const DESKTOP_MIN_PX = 20; // computers
 
 // GLOW SETTINGS
 // GLOW_BOOST makes the colours brighter than white, which is what makes the
