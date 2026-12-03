@@ -568,7 +568,13 @@ function ContactRow({
   );
 }
 
-function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
+function PhoneScreen({
+  showStatusBar = true,
+  compact = false, // full-page view on a real phone: tighter, fits one screen
+}: {
+  showStatusBar?: boolean;
+  compact?: boolean;
+}) {
   const [cvHover, setCvHover] = useState(false);
 
   return (
@@ -580,7 +586,11 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        padding: showStatusBar ? "0 22px 16px" : "22px 22px 16px",
+        padding: compact
+          ? "14px 20px calc(14px + env(safe-area-inset-bottom, 0px))"
+          : showStatusBar
+            ? "0 22px 16px"
+            : "22px 22px 16px",
         background: `radial-gradient(520px 380px at 100% 0%, rgba(110,168,255,0.20), transparent 60%), radial-gradient(420px 320px at 0% 100%, rgba(155,140,255,0.14), transparent 60%), ${T.bg}`,
         color: T.text,
         fontFamily: FONT_UI,
@@ -627,7 +637,7 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
               display: "inline-flex",
               alignItems: "center",
               gap: 9,
-              marginTop: 10,
+              marginTop: compact ? 0 : 10,
               padding: "6px 12px",
               borderRadius: 999,
               border: `1px solid ${T.line}`,
@@ -655,8 +665,8 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
         {/* headline */}
         <h1
           style={{
-            margin: "18px 0 0",
-            fontSize: 50,
+            margin: compact ? "12px 0 0" : "18px 0 0",
+            fontSize: compact ? 40 : 50,
             fontWeight: 700,
             lineHeight: 1.04,
             letterSpacing: -1,
@@ -670,7 +680,7 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
 
         <p
           style={{
-            margin: "16px 0 0",
+            margin: compact ? "12px 0 0" : "16px 0 0",
             fontFamily: FONT_MONO,
             fontSize: 12,
             letterSpacing: 2.5,
@@ -702,8 +712,8 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
             minHeight: 0,
             display: "flex",
             flexDirection: "column",
-            gap: 10,
-            marginTop: 20,
+            gap: compact ? 8 : 10,
+            marginTop: compact ? 14 : 20,
           }}
         >
           {PROFILE.email && (
@@ -752,8 +762,8 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
           onMouseLeave={() => setCvHover(false)}
           style={{
             flexShrink: 0,
-            height: 62,
-            marginTop: 14,
+            height: compact ? 56 : 62,
+            marginTop: compact ? 12 : 14,
             boxSizing: "border-box",
             display: "flex",
             alignItems: "center",
@@ -774,16 +784,18 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
           <DownloadIcon />
         </a>
 
-        <div
-          style={{
-            width: 110,
-            height: 4,
-            borderRadius: 2,
-            background: "rgba(232,236,248,0.5)",
-            margin: "16px auto 0",
-            flexShrink: 0,
-          }}
-        />
+        {!compact && (
+          <div
+            style={{
+              width: 110,
+              height: 4,
+              borderRadius: 2,
+              background: "rgba(232,236,248,0.5)",
+              margin: "16px auto 0",
+              flexShrink: 0,
+            }}
+          />
+        )}
       </div>
     </div>
   );
@@ -802,10 +814,10 @@ export function PhoneMobile() {
         width: "100%",
         maxWidth: 460,
         margin: "0 auto",
-        height: "max(100%, 800px)",
+        height: "100%", // fits the screen: no scrolling to reach Download CV
       }}
     >
-      <PhoneScreen showStatusBar={false} />
+      <PhoneScreen showStatusBar={false} compact />
     </div>
   );
 }
