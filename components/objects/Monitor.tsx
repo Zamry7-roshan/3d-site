@@ -285,7 +285,7 @@ function getScreenFrame(
 // =====================================
 // YOUR PROJECTS  (edit this list to add your own)
 // - Each project becomes one panel on the monitor.
-// - EDI uses the text from your 2D site. The others are placeholders.
+// - Add more by copying a block.
 // - Put screenshots / recordings in  public/projects/  and set  image  or  video:
 //     image: "/projects/edi.png"      video: "/projects/edi.mp4"
 //   With neither, the panel shows a generated cover.
@@ -318,111 +318,135 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
-    id: "edi",
-    title: "EDI",
-    tagline: "An AI spreadsheet that runs on your own machine.",
-    caption:
-      "In the recording: a sales sheet loaded, revenue charted by product, questions about the top seller and revenue by month, then a formula written from a plain English description.",
-    accent: "#5ad1ff",
-    stack: ["Python", "FastAPI", "LangChain", "SQLite"],
-    links: [{ label: "GitHub", href: "https://github.com/illeniall239" }], // put the repo link
-    // video: "/projects/edi.mp4",
-    readme: [
-      {
-        heading: "Why I built it",
-        paragraphs: [
-          "Two years as an analyst meant two years in Excel, the worst software known to mankind. A billion dollar company, by the way. I lost work countless times because autosave was on holiday, stared at the screen while simple macros ran, and watched big datasets lock the whole thing up.",
-          "I couldn't just throw the file at an AI tool either. Company policy: you don't paste client data into a website. Fair enough. So I went all local and built something for myself. It started as EDIMA, Excel Doesn't Interest Me Anymore. The idea: my data, my model, my machine.",
-          "I thought it was my magnum opus. Things have changed since, so it's open source now. Go nuts.",
-        ],
-      },
-      {
-        heading: "What it does",
-        bullets: [
-          "Ask a CSV or Excel file things in plain English: filter it, clean it, chart it, write formulas for it.",
-          "No sign-up and no API key. Clone it, point it at a model, and the whole thing runs on localhost.",
-          "You pick the model: Ollama by default, or LM Studio, vLLM, OpenRouter, Claude, OpenAI, Gemini or Groq.",
-        ],
-      },
-      {
-        heading: "How it's built",
-        bullets: [
-          "Two modes. A simple question compiles to one SQL query; a complex one goes to a LangChain ReAct agent that queries and refines over several turns.",
-          "The FastAPI backend is stateless: every request rebuilds an in-memory SQLite database from the stored sheet, cached on a hash of the rows.",
-          // add the rest of your README here
-        ],
-      },
-    ],
-  },
-  {
-    id: "resumewesume",
-    title: "ResumeWesume",
-    tagline: "Add a one-line description here.",
+    id: "freezones",
+    title: "Company Name", // the site header still says "CompanyName", rename if you like
+    tagline:
+      "A business directory for UAE free zones, with verified companies and company insights.",
     caption: "Add a sentence about what the picture or recording shows.",
-    accent: "#6ea8ff",
-    stack: ["Next.js", "TypeScript"],
+    accent: "#5ad1ff",
+    stack: ["React", "Next.js", "TypeScript"],
+    links: [
+      {
+        label: "Live site",
+        href: "https://spiffy-treacle-b1736c.netlify.app/",
+      },
+    ],
     readme: [
       {
-        heading: "Why I built it",
-        paragraphs: ["Write why you built this project."],
+        heading: "What it is",
+        paragraphs: [
+          "A business showcase site for browsing companies by UAE free zone, including DMCC, Dubai Media City, d3, Knowledge Park, Production City and Science Park.",
+        ],
       },
       {
-        heading: "What it does",
-        bullets: ["First feature.", "Second feature."],
+        heading: "What I did",
+        bullets: [
+          "Responsive layout that works from phone to desktop.",
+          "Intuitive navigation so visitors find what they need fast.",
+          "A dedicated page for each free zone.",
+        ],
       },
     ],
   },
   {
-    id: "bandsy",
-    title: "Bandsy",
-    tagline: "Add a one-line description here.",
+    id: "payoneer",
+    title: "Payoneer Partners",
+    tagline: "A partner hub for the Payoneer reseller and affiliate programs.",
+    caption: "Add a sentence about what the picture or recording shows.",
+    accent: "#ff6b4a",
+    stack: ["React", "Next.js", "Vercel"],
+    links: [{ label: "Live site", href: "https://payoneer-indol.vercel.app/" }],
+    readme: [
+      {
+        heading: "What it is",
+        paragraphs: [
+          "A partner portal that brings the reseller program, affiliate program, onboarding, enablement, pricing, features and FAQs into one place.",
+        ],
+      },
+      {
+        heading: "What I did",
+        bullets: [
+          "Multi-page structure with dropdown navigation and in-page section links.",
+          "Onboarding flows for partners and clients.",
+          "Enablement and support sections for sales tools, guidelines and FAQs.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "evoride",
+    title: "Evo Ride",
+    tagline:
+      "Electric mobility platform connecting EV drivers and fleet owners.",
+    caption: "Add a sentence about what the picture or recording shows.",
+    accent: "#4ade80",
+    stack: ["Wix", "Web Design", "Responsive"],
+    links: [{ label: "Visit site", href: "https://www.evoride.us/" }],
+    readme: [
+      {
+        heading: "What it is",
+        paragraphs: [
+          "The website for Evo Ride USA, an electric mobility platform with separate journeys for drivers and fleet owners.",
+        ],
+      },
+      {
+        heading: "What I did",
+        bullets: [
+          "Separate pages for drivers, fleet owners, about, contact and FAQ.",
+          "A clear sign-up, onboarding and earning flow.",
+          "Sections presenting the driver app and fleet dashboard.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "droneleaf",
+    title: "DroneLeaf",
+    tagline:
+      "Operating system for autonomous drone missions, built in the UAE.",
+    caption: "Add a sentence about what the picture or recording shows.",
+    accent: "#34d399",
+    stack: ["WordPress", "Elementor", "Web Design"],
+    links: [{ label: "Visit site", href: "https://droneleaf.io/" }],
+    readme: [
+      {
+        heading: "What it is",
+        paragraphs: [
+          "The website for DroneLeaf, covering its AI flight control software, industry solutions and services for drone manufacturers, enterprises and researchers.",
+        ],
+      },
+      {
+        heading: "What I did",
+        bullets: [
+          "Organized a large site into software, solutions and services.",
+          "Role-based pathways for manufacturers, enterprise, academia and startups.",
+          "Detailed pages for each product and industry use case.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "brocrypt",
+    title: "Brocrypt",
+    tagline:
+      "Brocrypt.com: design, development and optimization for a smooth experience.",
     caption: "Add a sentence about what the picture or recording shows.",
     accent: "#9b8cff",
-    stack: ["React", "Node.js"],
+    stack: ["Design", "Development", "Optimization"],
+    links: [{ label: "Visit site", href: "https://brocrypt.com" }],
     readme: [
       {
-        heading: "Why I built it",
-        paragraphs: ["Write why you built this project."],
+        heading: "What it is",
+        paragraphs: [
+          "Brocrypt.com, where I handled the website design, development and optimization.",
+        ],
       },
       {
-        heading: "What it does",
-        bullets: ["First feature.", "Second feature."],
-      },
-    ],
-  },
-  {
-    id: "mentora",
-    title: "Mentora",
-    tagline: "The editor stays locked until your plan holds up.",
-    caption: "Add a sentence about what the picture or recording shows.",
-    accent: "#7fb2ff",
-    stack: ["Next.js", "LLM"],
-    readme: [
-      {
-        heading: "Why I built it",
-        paragraphs: ["Write why you built this project."],
-      },
-      {
-        heading: "What it does",
-        bullets: ["First feature.", "Second feature."],
-      },
-    ],
-  },
-  {
-    id: "naqsha",
-    title: "Naqsha",
-    tagline: "Your AI already started coding. Did anyone agree what to build?",
-    caption: "Add a sentence about what the picture or recording shows.",
-    accent: "#8fd0ff",
-    stack: ["Next.js", "LLM"],
-    readme: [
-      {
-        heading: "Why I built it",
-        paragraphs: ["Write why you built this project."],
-      },
-      {
-        heading: "What it does",
-        bullets: ["First feature.", "Second feature."],
+        heading: "What I did",
+        bullets: [
+          "Focused on a clean UI and functional performance.",
+          "Kept the experience smooth for visitors.",
+        ],
       },
     ],
   },

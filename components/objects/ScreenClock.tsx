@@ -11,15 +11,16 @@ import { useEffect, useState, type CSSProperties } from "react";
 //   <LiveClock variant="dateShort" />    -> TUE 1 DEC         (phone lock screen)
 //   <LiveClock variant="timeSeconds" />  -> 11:56:08
 //
-// Time zone: your 2D site shows PKT, so this uses Karachi.
+// Time zone: your CV says Dubai, so this uses Dubai (GST).
 // Set CLOCK_TIMEZONE to undefined to show each visitor's own local time.
 // =====================================
 
 export const CLOCK_TIMEZONE: string | undefined = "Asia/Dubai";
-export const CLOCK_LABEL = "PKT";
+export const CLOCK_LABEL = "GST";
 export const CLOCK_CITY = "Dubai";
 
-export type ClockVariant = "bar" | "time" | "timeSeconds" | "date" | "dateShort";
+export type ClockVariant =
+  "bar" | "time" | "timeSeconds" | "date" | "dateShort";
 
 function formatClock(date: Date, variant: ClockVariant): string {
   const tz = CLOCK_TIMEZONE;

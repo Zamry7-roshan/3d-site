@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Inter, Bebas_Neue } from "next/font/google";
 import "./globals.css";
 
-import Navbar from "@/components/layout/navbar/Navbar";
-import LoaderWrapper from "@/components/layout/LoaderWrapper";
+import Loader from "@/components/Loader";
+
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
@@ -39,8 +39,7 @@ export const metadata: Metadata = {
   publisher: "Fuel House",
   openGraph: {
     title: "Fuel House",
-    description:
-      "Premium Fitness Experience in Dubai.",
+    description: "Premium Fitness Experience in Dubai.",
     url: "https://fuelhousedxb.com",
     siteName: "Fuel House",
     locale: "en_US",
@@ -74,16 +73,11 @@ export default function RootLayout({
           overflow-x-hidden
         `}
       >
-        {/* Initial Website Loader */}
-        <LoaderWrapper />
-
-        {/* Main Navigation */}
-        {/* <Navbar /> */}
+        {/* Initial Website Loader (Digital Desk) */}
+        <Loader />
 
         {/* Main Content */}
-        <main className="relative min-h-screen">
-          {children}
-        </main>
+        <main className="relative min-h-screen">{children}</main>
       </body>
     </html>
   );

@@ -45,14 +45,16 @@ const stop = (e: SyntheticEvent) => e.stopPropagation();
 // YOUR CONTENT (edit here)
 // =====================================
 
+// From your CV. A row is only shown when its value is filled in, so add
+// github / linkedin (just the handle, e.g. "roshan-zamry") when you want those rows.
 const PROFILE = {
-  name: "Rao Muhammad Hamza",
-  title: "AI engineer in Karachi, Pakistan",
-  email: "engrmuhammadhamza2001@gmail.com",
-  github: "illeniall239",
-  linkedin: "rao-muhammad-hamza",
-  award: "Hamza's Desk, Honorable Mention",
-  awardUrl: "https://www.awwwards.com/", // put the link to your Awwwards page
+  name: "Roshan Zamry",
+  title: "Web developer in Dubai, UAE",
+  availability: "OPEN TO PROJECTS", // the pill at the top. "" hides it
+  email: "roshan.zamry7@gmail.com",
+  phone: "+971 522 583 846", // "" hides the row. Remove it if you don't want it public
+  github: "",
+  linkedin: "",
   cv: "/cv.pdf", // put your resume in  public/cv.pdf
 };
 
@@ -369,6 +371,12 @@ const LinkedinIcon = () => (
   </svg>
 );
 
+const CallIcon = () => (
+  <Icon>
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+  </Icon>
+);
+
 const ArrowIcon = () => (
   <Icon size={16}>
     <line x1="7" y1="17" x2="17" y2="7" />
@@ -611,35 +619,37 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
         {showStatusBar && <StatusBar />}
 
         {/* availability pill */}
-        <span
-          style={{
-            alignSelf: "flex-start",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 9,
-            marginTop: 10,
-            padding: "6px 12px",
-            borderRadius: 999,
-            border: `1px solid ${T.line}`,
-            background: "rgba(90,209,255,0.06)",
-            fontFamily: FONT_MONO,
-            fontSize: 11,
-            letterSpacing: 2.5,
-            color: T.cyan,
-          }}
-        >
-          <span className="relative flex h-2 w-2">
-            <span
-              className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
-              style={{ background: T.cyan }}
-            />
-            <span
-              className="relative inline-flex h-2 w-2 rounded-full"
-              style={{ background: T.cyan }}
-            />
+        {PROFILE.availability && (
+          <span
+            style={{
+              alignSelf: "flex-start",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 9,
+              marginTop: 10,
+              padding: "6px 12px",
+              borderRadius: 999,
+              border: `1px solid ${T.line}`,
+              background: "rgba(90,209,255,0.06)",
+              fontFamily: FONT_MONO,
+              fontSize: 11,
+              letterSpacing: 2.5,
+              color: T.cyan,
+            }}
+          >
+            <span className="relative flex h-2 w-2">
+              <span
+                className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
+                style={{ background: T.cyan }}
+              />
+              <span
+                className="relative inline-flex h-2 w-2 rounded-full"
+                style={{ background: T.cyan }}
+              />
+            </span>
+            {PROFILE.availability}
           </span>
-          OPEN TO PROJECTS
-        </span>
+        )}
 
         {/* headline */}
         <h1
@@ -695,67 +705,41 @@ function PhoneScreen({ showStatusBar = true }: { showStatusBar?: boolean }) {
             marginTop: 20,
           }}
         >
-          <ContactRow
-            href={`mailto:${PROFILE.email}`}
-            external={false}
-            icon={<MailIcon />}
-            label="EMAIL"
-            value={PROFILE.email}
-          />
-          <ContactRow
-            href={`https://linkedin.com/in/${PROFILE.linkedin}`}
-            icon={<LinkedinIcon />}
-            label="LINKEDIN"
-            value={PROFILE.linkedin}
-          />
-          <ContactRow
-            href={`https://github.com/${PROFILE.github}`}
-            icon={<GithubIcon />}
-            label="GITHUB"
-            value={PROFILE.github}
-          />
+          {PROFILE.email && (
+            <ContactRow
+              href={`mailto:${PROFILE.email}`}
+              external={false}
+              icon={<MailIcon />}
+              label="EMAIL"
+              value={PROFILE.email}
+            />
+          )}
+          {PROFILE.phone && (
+            <ContactRow
+              href={`tel:${PROFILE.phone.replace(/\s+/g, "")}`}
+              external={false}
+              icon={<CallIcon />}
+              label="PHONE"
+              value={PROFILE.phone}
+            />
+          )}
+          {PROFILE.linkedin && (
+            <ContactRow
+              href={`https://linkedin.com/in/${PROFILE.linkedin}`}
+              icon={<LinkedinIcon />}
+              label="LINKEDIN"
+              value={PROFILE.linkedin}
+            />
+          )}
+          {PROFILE.github && (
+            <ContactRow
+              href={`https://github.com/${PROFILE.github}`}
+              icon={<GithubIcon />}
+              label="GITHUB"
+              value={PROFILE.github}
+            />
+          )}
         </div>
-
-        {/* award line */}
-        <a
-          href={PROFILE.awardUrl}
-          target="_blank"
-          rel="noreferrer"
-          onClick={stop}
-          onPointerDown={stop}
-          style={{
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            marginTop: 12,
-            textDecoration: "none",
-            color: T.dim,
-            fontSize: 13,
-          }}
-        >
-          <span
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              background: "#ffffff",
-              color: "#000",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontWeight: 800,
-              fontSize: 12,
-              flexShrink: 0,
-            }}
-          >
-            W.
-          </span>
-          <span>
-            <span style={{ color: T.text, fontWeight: 600 }}>Awwwards</span> ·{" "}
-            {PROFILE.award}
-          </span>
-        </a>
 
         {/* download button */}
         <a

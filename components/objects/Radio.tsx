@@ -20,9 +20,13 @@ export interface Track {
 }
 
 export const PLAYLIST: Track[] = [
-  { title: "Midnight Drive", artist: "Your Artist", src: "/music/track-1.mp3" },
-  { title: "City Lights", artist: "Your Artist", src: "/music/track-2.mp3" },
-  { title: "Slow Rain", artist: "Your Artist", src: "/music/track-3.mp3" },
+  { title: "Fireflies", artist: "Owl City", src: "/music/track-1.mp3" },
+  {
+    title: "Richest broke man",
+    artist: "Roshan zamry",
+    src: "/music/track-2.mp3",
+  },
+  { title: "Above You", artist: "One Twin", src: "/music/track-3.mp3" },
 ];
 
 const VOLUME = 0.8;

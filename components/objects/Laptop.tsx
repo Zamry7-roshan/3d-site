@@ -55,60 +55,85 @@ interface Job {
   stack: string[];
 }
 
-const NAME = "RAO MUHAMMAD HAMZA";
-const HEADLINE = "AI ENGINEER";
+const NAME = "ROSHAN ZAMRY";
+const HEADLINE = "WEB DEVELOPER";
 
+// From your CV (newest first). 3-4 short points per job look best.
 const EXPERIENCE: Job[] = [
   {
-    company: "Company Name",
-    role: "AI Engineer",
-    period: "2025 — Present",
-    year: "2025",
-    location: "Karachi, Pakistan",
+    company: "Sura Trading",
+    role: "Web Developer",
+    period: "April 2026 — Present",
+    year: "2026",
+    location: "Dubai, UAE",
     points: [
-      "Replace this with one line about what you shipped.",
-      "Add a number or a result if you have one.",
-      "What you owned, led or built from scratch.",
+      "Develop, maintain and update company websites with WordPress and Elementor.",
+      "Customize themes, page layouts and plugins to match business requirements.",
+      "Handle updates, troubleshooting, responsive layouts and site speed.",
+      "Create and schedule social media content alongside the website work.",
     ],
-    stack: ["Python", "FastAPI", "LangChain"],
+    stack: ["WordPress", "Elementor", "PHP", "JavaScript", "React"],
   },
   {
-    company: "Company Name",
-    role: "Data Analyst",
-    period: "2023 — 2025",
+    company: "CX Unicorn",
+    role: "Web Developer",
+    period: "July 2023 — March 2026",
     year: "2023",
-    location: "Karachi, Pakistan",
+    location: "JLT, Dubai",
     points: [
-      "Replace this with one line about what you delivered.",
-      "Add a number or a result if you have one.",
-      "What you automated or improved.",
+      "Built reusable React components and set up navigation with React Router.",
+      "Integrated RESTful and third-party APIs for dynamic, data-driven apps.",
+      "Designed and customized WordPress themes and plugins.",
+      "Applied security best practices and performance optimizations.",
     ],
-    stack: ["SQL", "Excel", "Python"],
+    stack: [
+      "React",
+      "TypeScript",
+      "JavaScript",
+      "PHP",
+      "CodeIgniter",
+      "WordPress",
+    ],
   },
   {
-    company: "Company Name",
-    role: "Freelance Developer",
-    period: "2021 — 2023",
+    company: "Brocrypt",
+    role: "Web Developer",
+    period: "Sep 2021 — May 2023",
     year: "2021",
-    location: "Remote",
+    location: "Colombo, Sri Lanka",
     points: [
-      "Replace this with one line about a project you built.",
-      "Add a number or a result if you have one.",
-      "What you learned or took on.",
+      "Developed and maintained responsive websites on WordPress and other CMS platforms.",
+      "Improved site speed through asset optimization and efficient code.",
+      "Built custom WordPress plugins and SEO-friendly content.",
+      "Built data-driven web apps with PHP, CodeIgniter and DataTables.",
     ],
-    stack: ["React", "Next.js", "Node.js"],
+    stack: ["WordPress", "PHP", "CodeIgniter", "DataTables", "Trello"],
+  },
+  {
+    company: "GLC Europe",
+    role: "Data Analyst",
+    period: "Sep 2018 — Sep 2021",
+    year: "2018",
+    location: "Colombo, Sri Lanka",
+    points: [
+      "Designed marketing materials: banners, shipping labels, social posts and invoice forms.",
+      "Managed and updated product websites on Shopify and WordPress.",
+      "Photographed and edited product images for e-commerce.",
+      "Used Excel and MySQL for data management.",
+    ],
+    stack: ["Shopify", "WordPress", "Excel", "MySQL"],
   },
 ];
 
 const SKILLS = [
-  "Python",
-  "FastAPI",
-  "LangChain",
-  "RAG",
+  "React.js",
   "Next.js",
   "TypeScript",
-  "Three.js",
-  "SQL",
+  "JavaScript",
+  "Tailwind CSS",
+  "WordPress",
+  "PHP",
+  "CodeIgniter",
 ];
 
 // =====================================

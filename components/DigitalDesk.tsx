@@ -33,6 +33,7 @@ import CameraRig, {
   type OrbitControlsImpl,
 } from "./CameraRig";
 import { useIsMobile } from "./Responsive";
+import Loader from "./Loader";
 
 // =====================================
 // ZOOM SETTINGS
@@ -46,9 +47,47 @@ const FOCUS_SCALE: Partial<Record<ScreenId, number>> = {
   phone: 1.2,
 };
 
-// How far you may turn the camera while zoomed in (degrees).
+// PHONE: how much of the view each screen fills when you tap it.
+// (A tall, narrow window fits the object differently, so it has its own numbers.)
+const MOBILE_FOCUS_SCALE: Partial<Record<ScreenId, number>> = {
+  monitor: 1.3,
+  laptop: 1.3,
+  phone: 1.15,
+};
+
+// PHONE: after the camera has flown to the object, should the full-screen page
+// slide up? true = yes (the text on the monitor and laptop is too small to read
+// in 3D). false = stay in the 3D view and use the screen directly (the phone
+// screen is already big enough, so it works like the radio).
+const MOBILE_SHEET: Partial<Record<ScreenId, boolean>> = {
+  monitor: true,
+  laptop: true,
+  phone: false,
+};
+
+// How long to wait for the camera to arrive before the page slides up (ms).
+const SHEET_DELAY_MS = 1250;
+
+// How far you may turn the camera while zoomed in (degrees). Computer.
 const FOCUS_TURN_LEFT_RIGHT = 12;
 const FOCUS_TURN_UP_DOWN = 8;
+
+// =====================================
+// MOBILE-ONLY ROTATION LIMITS (computer is not affected by these)
+// =====================================
+
+// PHONE ONLY: left/right turn while zoomed in (degrees). Smaller = tighter.
+const MOBILE_FOCUS_TURN_LEFT_RIGHT = 5;
+
+// PHONE ONLY: left/right turn at the desk view, in degrees on each side of the
+// centre of the normal limits. null = keep whatever getOrbitLimits() gives.
+// Smaller = tighter. Lower it if the camera can swing outside the room.
+const MOBILE_DESK_TURN_LEFT_RIGHT: number | null = 20;
+
+// PHONE ONLY: furthest the camera may zoom out at the desk view.
+// null = keep whatever getOrbitLimits() gives. If pinching out lets the camera
+// leave the room, set a number here (try 7 to 10).
+const MOBILE_MAX_DISTANCE: number | null = null;
 
 // How far you may scroll OUT while zoomed in.
 // 1.25 = you can zoom out until the camera is 25% further away than the
@@ -110,10 +149,12 @@ function FocusRotationLimit({
   focus,
   controlsRef,
   limits,
+  mobile,
 }: {
   focus: ScreenId | null;
   controlsRef: RefObject<OrbitControlsImpl | null>;
   limits: OrbitLimits;
+  mobile: boolean;
 }) {
   const lastFocus = useRef<ScreenId | null>(null);
   const settled = useRef(true);
@@ -157,7 +198,11 @@ function FocusRotationLimit({
       const az = controls.getAzimuthalAngle();
       const polar = controls.getPolarAngle();
       const dist = controls.getDistance();
-      const dAz = THREE.MathUtils.degToRad(FOCUS_TURN_LEFT_RIGHT);
+
+      // phone has its own (tighter) left/right turn
+      const dAz = THREE.MathUtils.degToRad(
+        mobile ? MOBILE_FOCUS_TURN_LEFT_RIGHT : FOCUS_TURN_LEFT_RIGHT,
+      );
       const dPolar = THREE.MathUtils.degToRad(FOCUS_TURN_UP_DOWN);
 
       controls.minAzimuthAngle = az - dAz;
@@ -204,6 +249,12 @@ function MobileSheet({ id, onClose }: { id: SheetId; onClose: () => void }) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  // slide back down, then tell the parent (the camera flies back to the desk)
+  const close = () => {
+    setShown(false);
+    window.setTimeout(onClose, 350);
+  };
+
   return (
     <div
       style={{
@@ -242,7 +293,7 @@ function MobileSheet({ id, onClose }: { id: SheetId; onClose: () => void }) {
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Close"
           style={{
             display: "flex",
@@ -283,7 +334,40 @@ function MobileSheet({ id, onClose }: { id: SheetId; onClose: () => void }) {
 
 export default function DigitalDesk() {
   const mobile = useIsMobile();
-  const limits = useMemo(() => getOrbitLimits(mobile), [mobile]);
+
+  // Orbit limits. On a phone the left/right turn (and optionally the zoom-out
+  // distance) at the desk view can be made tighter. Computer is unchanged.
+  const limits = useMemo<OrbitLimits>(() => {
+    const base = getOrbitLimits(mobile);
+    if (!mobile) return base;
+
+    let result: OrbitLimits = base;
+
+    if (MOBILE_DESK_TURN_LEFT_RIGHT !== null) {
+      const lo = base.minAzimuthAngle;
+      const hi = base.maxAzimuthAngle;
+
+      if (Number.isFinite(lo) && Number.isFinite(hi)) {
+        const half = THREE.MathUtils.degToRad(MOBILE_DESK_TURN_LEFT_RIGHT);
+        const mid = (lo + hi) / 2;
+
+        result = {
+          ...result,
+          minAzimuthAngle: Math.max(lo, mid - half),
+          maxAzimuthAngle: Math.min(hi, mid + half),
+        };
+      }
+    }
+
+    if (MOBILE_MAX_DISTANCE !== null) {
+      result = {
+        ...result,
+        maxDistance: Math.min(base.maxDistance, MOBILE_MAX_DISTANCE),
+      };
+    }
+
+    return result;
+  }, [mobile]);
 
   const [focus, setFocus] = useState<ScreenId | null>(null);
   const [screens, setScreens] = useState<
@@ -298,8 +382,14 @@ export default function DigitalDesk() {
     return t;
   }, []);
 
+  // which full-screen page is ready to show (set after the camera has arrived)
+  const [readyFor, setReadyFor] = useState<SheetId | null>(null);
+
   const handleFocus = useCallback((id: ScreenId) => setFocus(id), []);
-  const handleBlur = useCallback(() => setFocus(null), []);
+  const handleBlur = useCallback(() => {
+    setFocus(null);
+    setReadyFor(null);
+  }, []);
   const handleScreen = useCallback(
     (id: ScreenId, frame: ScreenFrame) =>
       setScreens((prev) =>
@@ -311,20 +401,30 @@ export default function DigitalDesk() {
   // Esc also goes back
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFocus(null);
+      if (e.key === "Escape") handleBlur();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [handleBlur]);
 
   const focused = focus !== null;
   const hasScreens = Object.keys(screens).length > 0;
 
-  // On a phone, the monitor / laptop / phone open as a full-screen page and the
-  // 3D camera stays put. (The radio still zooms in 3D, so you can play music.)
+  // On a phone the camera flies to the object, like on a computer. For the
+  // monitor and laptop a full-screen page then slides up (see MOBILE_SHEET).
+  const cameraFocus = focus;
   const sheetId: SheetId | null =
-    mobile && focus && focus !== "radio" ? focus : null;
-  const cameraFocus = sheetId ? null : focus;
+    mobile && focus && focus !== "radio" && MOBILE_SHEET[focus] ? focus : null;
+
+  // wait for the camera to arrive, then show the page
+  useEffect(() => {
+    if (!sheetId) return;
+
+    const id = window.setTimeout(() => setReadyFor(sheetId), SHEET_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [sheetId]);
+
+  const showSheet = sheetId !== null && readyFor === sheetId;
 
   // Where the camera flies to. Memoised so the camera only moves when the focus changes.
   const target = useMemo(() => {
@@ -332,8 +432,8 @@ export default function DigitalDesk() {
     const frame = screens[cameraFocus];
     if (!frame) return null;
 
-    // zoomed out a little on a computer; a phone goes straight to the radio screen
-    const k = mobile ? 1 : (FOCUS_SCALE[cameraFocus] ?? 1);
+    // how far back the camera stops (own numbers for a phone)
+    const k = (mobile ? MOBILE_FOCUS_SCALE : FOCUS_SCALE)[cameraFocus] ?? 1;
     if (k === 1) return frame;
 
     // pretend the screen is bigger, so the camera stops further away
@@ -465,6 +565,7 @@ export default function DigitalDesk() {
           focus={cameraFocus}
           controlsRef={controlsRef}
           limits={limits}
+          mobile={mobile}
         />
         <CameraRig target={target} controlsRef={controlsRef} limits={limits} />
 
@@ -508,13 +609,13 @@ export default function DigitalDesk() {
         }}
       >
         <h1 className={mobile ? "text-xl font-bold" : "text-2xl font-bold"}>
-          Digital Desk
+          rOSHAN zAMRY
         </h1>
-        <p className="text-sm text-gray-400">Interactive 3D Workspace</p>
+        <p className="text-sm text-gray-400">Frontend Developer</p>
       </div>
 
       {/* BACK BUTTON (when zoomed in; the full-screen page has its own Close) */}
-      {focused && !sheetId && (
+      {focused && !showSheet && (
         <button
           type="button"
           onClick={handleBlur}
@@ -545,7 +646,7 @@ export default function DigitalDesk() {
       )}
 
       {/* HINT */}
-      {hasScreens && !sheetId && (
+      {hasScreens && !showSheet && (
         <p
           className="pointer-events-none absolute inset-x-0 px-4 text-center text-sm text-white/70"
           style={{
@@ -565,7 +666,13 @@ export default function DigitalDesk() {
       )}
 
       {/* FULL-SCREEN PAGE ON A PHONE */}
-      {sheetId && <MobileSheet id={sheetId} onClose={handleBlur} />}
+      {showSheet && sheetId && (
+        <MobileSheet id={sheetId} onClose={handleBlur} />
+      )}
+
+      {/* PAGE LOADER: covers the scene while it loads, then opens like curtains.
+          "ready" = the model is loaded and the screens have reported their position. */}
+      <Loader ready={hasScreens} />
     </div>
   );
 }
