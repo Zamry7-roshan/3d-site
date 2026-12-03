@@ -13,7 +13,8 @@ import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 import type { ScreenFrame, ScreenObjectProps } from "./Monitor";
 import { LiveClock, CLOCK_LABEL } from "./ScreenClock";
-import { HTML_RES } from "../Responsive";
+import { HTML_RES, useIsMobile } from "../Responsive";
+import ScreenPlane, { type CardData } from "./ScreenPanel";
 
 // =====================================
 // LAPTOP SCREEN CONFIG
@@ -1040,7 +1041,20 @@ export function LaptopMobile() {
 // LAPTOP (screen tracking + click area + HTML overlay)
 // =====================================
 
+// PHONE: a flat picture drawn on the laptop inside the 3D scene (see ScreenPanel.tsx).
+const MOBILE_CARD: CardData = {
+  eyebrow: NAME,
+  badge: HEADLINE,
+  title: ["Where I've", "worked."],
+  rows: EXPERIENCE.map((job) => ({
+    text: job.company,
+    sub: `${job.role} · ${job.period}`,
+    right: job.year,
+  })),
+};
+
 function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
+  const mobile = useIsMobile();
   const [hovered, setHovered] = useState(false);
   const [index, setIndex] = useState(0);
 
@@ -1132,41 +1146,47 @@ function Laptop({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
       </mesh>
 
       {/* SCREEN UI - ALWAYS RENDERED, CLICKABLE WHEN ZOOMED IN */}
-      <Html
-        transform
-        distanceFactor={DISTANCE_FACTOR}
-        position={[0, 0, 0]}
-        scale={htmlScale}
-        pointerEvents={focused ? "auto" : "none"}
-        zIndexRange={[100, 0]}
-      >
-        <div
-          onClick={stop}
-          onPointerDown={stop}
-          onPointerUp={stop}
-          onWheel={stop}
-          style={{
-            width: domWidth,
-            height: domHeight,
-            borderRadius: 0,
-            pointerEvents: focused ? "auto" : "none",
-          }}
-          className="relative overflow-hidden"
+      {/* On a phone the HTML overlay can drift away from the model, so a
+          picture is drawn inside the 3D scene instead (tap opens the full page). */}
+      {mobile ? (
+        <ScreenPlane frame={frame} data={MOBILE_CARD} />
+      ) : (
+        <Html
+          transform
+          distanceFactor={DISTANCE_FACTOR}
+          position={[0, 0, 0]}
+          scale={htmlScale}
+          pointerEvents={focused ? "auto" : "none"}
+          zIndexRange={[100, 0]}
         >
-          <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
-            <LaptopContent index={index} setIndex={setIndex} />
-          </div>
-
-          {/* Glass effect */}
           <div
-            className="pointer-events-none absolute inset-0"
+            onClick={stop}
+            onPointerDown={stop}
+            onPointerUp={stop}
+            onWheel={stop}
             style={{
-              background:
-                "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
+              width: domWidth,
+              height: domHeight,
+              borderRadius: 0,
+              pointerEvents: focused ? "auto" : "none",
             }}
-          />
-        </div>
-      </Html>
+            className="relative overflow-hidden"
+          >
+            <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
+              <LaptopContent index={index} setIndex={setIndex} />
+            </div>
+
+            {/* Glass effect */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
+              }}
+            />
+          </div>
+        </Html>
+      )}
     </group>
   );
 }

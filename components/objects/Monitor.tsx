@@ -13,7 +13,8 @@ import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 
 import { LiveClock, CLOCK_LABEL } from "./ScreenClock";
-import { HTML_RES } from "../Responsive";
+import { HTML_RES, useIsMobile } from "../Responsive";
+import ScreenPlane, { type CardData } from "./ScreenPanel";
 
 // =====================================
 // TYPES (exported so DigitalDesk / DeskSetup can import from here)
@@ -1459,7 +1460,21 @@ export function MonitorMobile() {
 // MONITOR (screen tracking + click area + HTML overlay)
 // =====================================
 
+// PHONE: a flat picture drawn on the monitor inside the 3D scene (see ScreenPanel.tsx).
+const MOBILE_CARD: CardData = {
+  eyebrow: "SELECTED WORK",
+  badge: `(${String(PROJECTS.length).padStart(2, "0")})`,
+  title: ["Selected", "Projects."],
+  rows: PROJECTS.map((p) => ({
+    text: p.title,
+    sub: p.tagline,
+    right: p.stack[0],
+    color: p.accent,
+  })),
+};
+
 function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
+  const mobile = useIsMobile();
   const [hovered, setHovered] = useState(false);
 
   const onFrameRef = useRef(onFrame);
@@ -1580,46 +1595,52 @@ function Monitor({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
       </mesh>
 
       {/* SCREEN UI - ALWAYS RENDERED, CLICKABLE WHEN ZOOMED IN */}
-      <Html
-        transform
-        distanceFactor={DISTANCE_FACTOR}
-        position={[0, 0, 0]}
-        scale={htmlScale}
-        pointerEvents={focused ? "auto" : "none"}
-        zIndexRange={[100, 0]}
-      >
-        <div
-          onClick={stop}
-          onPointerDown={stop}
-          onPointerUp={stop}
-          onWheel={stop} // scrolling the README must not zoom the 3D camera
-          style={{
-            width: domWidth,
-            height: domHeight,
-            borderRadius: 0,
-            pointerEvents: focused ? "auto" : "none",
-          }}
-          className="relative overflow-hidden"
+      {/* On a phone the HTML overlay can drift away from the model, so a
+          picture is drawn inside the 3D scene instead (tap opens the full page). */}
+      {mobile ? (
+        <ScreenPlane frame={frame} data={MOBILE_CARD} />
+      ) : (
+        <Html
+          transform
+          distanceFactor={DISTANCE_FACTOR}
+          position={[0, 0, 0]}
+          scale={htmlScale}
+          pointerEvents={focused ? "auto" : "none"}
+          zIndexRange={[100, 0]}
         >
-          <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
-            <MonitorContent
-              active={active}
-              select={select}
-              mode={mode}
-              setMode={setMode}
+          <div
+            onClick={stop}
+            onPointerDown={stop}
+            onPointerUp={stop}
+            onWheel={stop} // scrolling the README must not zoom the 3D camera
+            style={{
+              width: domWidth,
+              height: domHeight,
+              borderRadius: 0,
+              pointerEvents: focused ? "auto" : "none",
+            }}
+            className="relative overflow-hidden"
+          >
+            <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
+              <MonitorContent
+                active={active}
+                select={select}
+                mode={mode}
+                setMode={setMode}
+              />
+            </div>
+
+            {/* Glass effect */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
+              }}
             />
           </div>
-
-          {/* Glass effect */}
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
-            }}
-          />
-        </div>
-      </Html>
+        </Html>
+      )}
     </group>
   );
 }

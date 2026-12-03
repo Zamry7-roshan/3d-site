@@ -1,17 +1,22 @@
+import { useEffect, useState } from "react";
+
 // =====================================
 // RESPONSIVE HELPERS  (components/Responsive.tsx)
 //
-// Mobile behaviour is switched OFF: every device, phones included, gets the
-// same desktop experience as before. The other files still import these
-// helpers, so they stay (nothing else needs to change).
+// "Mobile" here means a narrow window (under 768px wide) or any touch device
+// (phone or tablet, upright or sideways). On mobile:
+//   - the monitor / laptop / phone screens are drawn as pictures INSIDE the 3D
+//     scene, not as HTML laid over it (mobile Safari lets that HTML drift away
+//     from the model, so the screens showed up in the wrong place)
+//   - tapping them flies the camera in and then opens a full-screen page
+//   - the diamonds are bigger so a finger can hit them
 //
-// To turn the phone layout back on later, set MOBILE_ENABLED to true.
+// Set MOBILE_ENABLED to false to give every device the computer version.
 // =====================================
 
-const MOBILE_ENABLED = false;
+const MOBILE_ENABLED = true;
 
-const MOBILE_QUERY =
-  "(max-width: 767px), (orientation: portrait) and (pointer: coarse), (max-height: 500px) and (pointer: coarse)";
+const MOBILE_QUERY = "(max-width: 767px), (pointer: coarse)";
 
 /** Read once (use inside event handlers or when building things). */
 export function isMobileViewport(): boolean {
@@ -20,13 +25,24 @@ export function isMobileViewport(): boolean {
   return window.matchMedia(MOBILE_QUERY).matches;
 }
 
-/** Always false while MOBILE_ENABLED is false. */
+/** Re-renders when the window changes between mobile and desktop (e.g. resizing). */
 export function useIsMobile(): boolean {
-  return isMobileViewport();
+  const [mobile, setMobile] = useState(isMobileViewport);
+
+  useEffect(() => {
+    if (!MOBILE_ENABLED) return;
+    const query = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setMobile(query.matches);
+
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  return mobile;
 }
 
 /**
  * How much bigger than the screen the HTML screens are drawn, then scaled down.
- * 2 = sharp. Always 2 now, on every device.
+ * 2 = sharp. (Only used on a computer: mobile draws pictures instead.)
  */
 export const HTML_RES: number = 2;
