@@ -1,443 +1,284 @@
-
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type SyntheticEvent,
-} from "react";
+import { memo, useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { Html, useCursor } from "@react-three/drei";
-
-export interface ScreenFrame {
-  center: THREE.Vector3;
-  normal: THREE.Vector3;
-  up: THREE.Vector3;
-  quaternion: THREE.Quaternion;
-  width: number;
-  height: number;
-  tiltDeg: number;
-}
-
-export interface ScreenObjectProps {
-  scene: THREE.Object3D;
-  focused: boolean;
-  onFocus: () => void;
-  onFrame?: (frame: ScreenFrame) => void;
-}
-
-interface ScreenPanelProps extends ScreenObjectProps {
-  match: RegExp;
-  pxWidth: number;
-  up?: readonly [number, number, number];
-  tiltDeg?: number;
-  flipFacing?: boolean;
-  inset?: number;
-  debug?: boolean;
-  children: ReactNode;
-}
-
-const DISTANCE_FACTOR = 1;
-const FIT = 1;
-
-const HIT_PADDING_X = 1.06;
-const HIT_PADDING_Y = 1.12;
-
-const stop = (e: SyntheticEvent) => e.stopPropagation();
+import type { ScreenFrame } from "./Monitor";
 
 // =====================================
-// FIND SCREEN MESH
+// SCREEN PLANE  (components/objects/ScreenPlane.tsx)
+//
+// On a phone the three screens are NOT drawn as HTML laid over the 3D scene
+// (that overlay can drift away from the model in mobile Safari). Instead a
+// flat picture is drawn inside the 3D scene itself, exactly on the model's
+// screen, so it can never be out of place. It is also much lighter to draw.
+// The full, readable page still opens when you tap (the slide-up sheet).
 // =====================================
 
-function findScreenMesh(
-  root: THREE.Object3D,
-  match: RegExp
-): THREE.Mesh | null {
-  let result: THREE.Mesh | null = null;
+export interface CardRow {
+  text: string;
+  sub?: string;
+  right?: string;
+  color?: string;
+}
 
-  root.traverse((obj) => {
-    if (result) return;
+export interface CardData {
+  eyebrow: string; // small line, top left
+  badge?: string; // small line, top right
+  title: [string, string]; // second line gets the blue to violet gradient
+  rows: CardRow[];
+}
 
-    const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh) return;
+const T = {
+  bg: "#060913",
+  card: "#0d1324",
+  line: "#1b2745",
+  dim: "#7b86a3",
+  blue: "#6ea8ff",
+  cyan: "#5ad1ff",
+  violet: "#9b8cff",
+};
 
-    for (
-      let current: THREE.Object3D | null = mesh;
-      current && current !== root;
-      current = current.parent
-    ) {
-      match.lastIndex = 0;
+const SANS =
+  '"Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO =
+  '"JetBrains Mono", ui-monospace, Menlo, Consolas, "Courier New", monospace';
 
-      if (match.test(current.name)) {
-        result = mesh;
-        return;
-      }
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+// shorten a text with ... so it fits (uses the current ctx.font)
+function fit(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + "…").width > maxW) {
+    t = t.slice(0, -1);
+  }
+  return t + "…";
+}
+
+function draw(canvas: HTMLCanvasElement, data: CardData) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const landscape = w / h > 1.15;
+
+  const pad = Math.round(Math.min(w, h) * 0.07);
+  const hs = Math.max(11, Math.round(Math.min(w, h * 1.8) * 0.032));
+
+  // background
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = T.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const glow1 = ctx.createRadialGradient(
+    w * 0.9,
+    -h * 0.1,
+    0,
+    w * 0.9,
+    -h * 0.1,
+    Math.max(w, h) * 0.75,
+  );
+  glow1.addColorStop(0, "rgba(110,168,255,0.22)");
+  glow1.addColorStop(1, "rgba(110,168,255,0)");
+  ctx.fillStyle = glow1;
+  ctx.fillRect(0, 0, w, h);
+
+  const glow2 = ctx.createRadialGradient(
+    0,
+    h * 1.1,
+    0,
+    0,
+    h * 1.1,
+    Math.max(w, h) * 0.6,
+  );
+  glow2.addColorStop(0, "rgba(155,140,255,0.14)");
+  glow2.addColorStop(1, "rgba(155,140,255,0)");
+  ctx.fillStyle = glow2;
+  ctx.fillRect(0, 0, w, h);
+
+  // header line
+  const headY = Math.round(pad * 0.6 + hs);
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `${hs}px ${MONO}`;
+  ctx.textAlign = "left";
+  ctx.fillStyle = T.dim;
+  ctx.fillText(data.eyebrow, pad, headY);
+
+  if (data.badge) {
+    ctx.textAlign = "right";
+    ctx.fillStyle = T.cyan;
+    ctx.fillText(data.badge, w - pad, headY);
+    ctx.textAlign = "left";
+  }
+
+  // title (two lines)
+  const titleTop = headY + Math.round(pad * 0.9);
+  const maxTitleW = landscape ? w * 0.46 - pad : w - pad * 2;
+
+  let ts = landscape ? h * 0.17 : w * 0.125;
+  ctx.font = `700 ${ts}px ${SANS}`;
+  const widest = Math.max(
+    ctx.measureText(data.title[0]).width,
+    ctx.measureText(data.title[1]).width,
+  );
+  if (widest > maxTitleW) ts = ts * (maxTitleW / widest);
+  ts = Math.floor(ts);
+  ctx.font = `700 ${ts}px ${SANS}`;
+
+  const blockH = ts * 1.95;
+  const freeH = h - pad - titleTop;
+  const y0 = landscape
+    ? titleTop + Math.max(0, (freeH - blockH) / 2)
+    : titleTop;
+
+  const base1 = y0 + ts * 0.85;
+  const base2 = base1 + ts * 1.05;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(data.title[0], pad, base1);
+
+  const grad = ctx.createLinearGradient(pad, 0, pad + maxTitleW, 0);
+  grad.addColorStop(0, T.cyan);
+  grad.addColorStop(0.55, T.blue);
+  grad.addColorStop(1, T.violet);
+  ctx.fillStyle = grad;
+  ctx.fillText(data.title[1], pad, base2);
+
+  // rows
+  const n = data.rows.length;
+  if (!n) return;
+
+  const x0 = landscape ? Math.round(w * 0.52) : pad;
+  const rowW = landscape ? w - pad - x0 : w - pad * 2;
+  const rowsTop = landscape ? titleTop : base2 + Math.round(pad * 1.2);
+  const rowsBottom = h - pad;
+
+  const gap = Math.max(6, Math.round(Math.min(w, h) * 0.02));
+  let rh = (rowsBottom - rowsTop - gap * (n - 1)) / n;
+  rh = Math.min(rh, landscape ? h * 0.16 : w * 0.22);
+  if (rh < 10) return;
+
+  data.rows.forEach((row, i) => {
+    const y = rowsTop + i * (rh + gap);
+
+    roundRect(ctx, x0, y, rowW, rh, rh * 0.28);
+    ctx.fillStyle = T.card;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = T.line;
+    ctx.stroke();
+
+    // colour dot
+    ctx.beginPath();
+    ctx.arc(x0 + rh * 0.45, y + rh / 2, rh * 0.11, 0, Math.PI * 2);
+    ctx.fillStyle = row.color ?? T.blue;
+    ctx.fill();
+
+    const tx = x0 + rh * 0.8;
+
+    let rightW = 0;
+    if (row.right) {
+      ctx.font = `${Math.round(rh * 0.22)}px ${MONO}`;
+      rightW = ctx.measureText(row.right).width + rh * 0.3;
+    }
+    const maxW = rowW - (tx - x0) - rightW - rh * 0.3;
+
+    const hasSub = !!row.sub && rh >= 40;
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `600 ${Math.round(rh * 0.3)}px ${SANS}`;
+    ctx.fillText(
+      fit(ctx, row.text, maxW),
+      tx,
+      y + (hasSub ? rh * 0.46 : rh * 0.62),
+    );
+
+    if (hasSub && row.sub) {
+      ctx.font = `${Math.round(rh * 0.2)}px ${MONO}`;
+      ctx.fillStyle = T.dim;
+      ctx.fillText(fit(ctx, row.sub, maxW), tx, y + rh * 0.78);
     }
 
-    const materials = Array.isArray(mesh.material)
-      ? mesh.material
-      : [mesh.material];
-
-    for (const material of materials) {
-      match.lastIndex = 0;
-
-      if (match.test(material.name)) {
-        result = mesh;
-        return;
-      }
+    if (row.right) {
+      ctx.font = `${Math.round(rh * 0.22)}px ${MONO}`;
+      ctx.fillStyle = T.cyan;
+      ctx.textAlign = "right";
+      ctx.fillText(row.right, x0 + rowW - rh * 0.3, y + rh * 0.6);
+      ctx.textAlign = "left";
     }
   });
-
-  if (!result) {
-    console.warn("[ScreenPanel] No screen mesh matched:", match);
-  }
-
-  return result;
 }
 
-// =====================================
-// CALCULATE SCREEN FRAME
-// =====================================
+function ScreenPlane({
+  frame,
+  data,
+}: {
+  frame: ScreenFrame;
+  data: CardData; // keep this a constant (not created inside a component)
+}) {
+  const { width, height } = frame;
 
-function getScreenFrame(
-  mesh: THREE.Mesh,
-  upHint: THREE.Vector3,
-  flipFacing: boolean,
-  tiltDeg: number
-): ScreenFrame {
-  mesh.updateWorldMatrix(true, false);
+  const texture = useMemo(() => {
+    const aspect = width / height;
+    const canvas = document.createElement("canvas");
+    canvas.width = aspect >= 1 ? 1024 : Math.round(1024 * aspect);
+    canvas.height = aspect >= 1 ? Math.round(1024 / aspect) : 1024;
 
-  const geometry = mesh.geometry;
-  const position = geometry.getAttribute("position");
-  const normalAttribute = geometry.getAttribute("normal");
+    draw(canvas, data);
 
-  if (!position || position.count === 0) {
-    throw new Error("Screen mesh has no position vertices.");
-  }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }, [width, height, data]);
 
-  const matrixWorld = mesh.matrixWorld;
-  const normalMatrix = new THREE.Matrix3().getNormalMatrix(matrixWorld);
+  useEffect(() => () => texture.dispose(), [texture]);
 
-  const vertex = new THREE.Vector3();
-  const normalVertex = new THREE.Vector3();
-
-  const center = new THREE.Vector3();
-  const normal = new THREE.Vector3();
-
-  const count = position.count;
-
-  // Pass 1: Center and average normal.
-
-  for (let i = 0; i < count; i++) {
-    vertex.fromBufferAttribute(position, i);
-    vertex.applyMatrix4(matrixWorld);
-
-    center.add(vertex);
-
-    if (normalAttribute) {
-      normalVertex
-        .fromBufferAttribute(normalAttribute, i)
-        .applyNormalMatrix(normalMatrix);
-
-      normal.add(normalVertex);
-    }
-  }
-
-  center.divideScalar(count);
-
-  if (normalAttribute) {
-    normal.normalize();
-  } else {
-    normal.set(0, 0, 1).transformDirection(matrixWorld);
-  }
-
-  if (flipFacing) normal.negate();
-
-  // Establish plane coordinate system.
-
-  const axisA = new THREE.Vector3(
-    Math.abs(normal.y) < 0.9 ? 0 : 1,
-    Math.abs(normal.y) < 0.9 ? 1 : 0,
-    0
-  );
-
-  axisA
-    .addScaledVector(normal, -axisA.dot(normal))
-    .normalize();
-
-  const axisB = new THREE.Vector3()
-    .crossVectors(normal, axisA)
-    .normalize();
-
-  // Pass 2: Principal axes.
-
-  let sxx = 0;
-  let sxy = 0;
-  let syy = 0;
-
-  for (let i = 0; i < count; i++) {
-    vertex.fromBufferAttribute(position, i);
-    vertex.applyMatrix4(matrixWorld);
-    vertex.sub(center);
-
-    const x = vertex.dot(axisA);
-    const y = vertex.dot(axisB);
-
-    sxx += x * x;
-    sxy += x * y;
-    syy += y * y;
-  }
-
-  const phi = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-
-  const major = axisA
-    .clone()
-    .multiplyScalar(Math.cos(phi))
-    .addScaledVector(axisB, Math.sin(phi))
-    .normalize();
-
-  const minor = new THREE.Vector3()
-    .crossVectors(normal, major)
-    .normalize();
-
-  // Select screen up direction.
-
-  const hint = upHint
-    .clone()
-    .addScaledVector(normal, -upHint.dot(normal));
-
-  let up = minor.clone();
-
-  if (hint.lengthSq() > 1e-6) {
-    const candidates = [
-      major,
-      major.clone().negate(),
-      minor,
-      minor.clone().negate(),
-    ];
-
-    let bestScore = -Infinity;
-
-    for (const candidate of candidates) {
-      const score = candidate.dot(hint);
-
-      if (score > bestScore) {
-        bestScore = score;
-        up = candidate;
-      }
-    }
-  }
-
-  up.normalize();
-
-  const right = new THREE.Vector3()
-    .crossVectors(up, normal)
-    .normalize();
-
-  // Pass 3: Screen dimensions.
-
-  let minR = Infinity;
-  let maxR = -Infinity;
-  let minU = Infinity;
-  let maxU = -Infinity;
-
-  for (let i = 0; i < count; i++) {
-    vertex.fromBufferAttribute(position, i);
-    vertex.applyMatrix4(matrixWorld);
-    vertex.sub(center);
-
-    const r = vertex.dot(right);
-    const u = vertex.dot(up);
-
-    minR = Math.min(minR, r);
-    maxR = Math.max(maxR, r);
-
-    minU = Math.min(minU, u);
-    maxU = Math.max(maxU, u);
-  }
-
-  center
-    .addScaledVector(right, (minR + maxR) * 0.5)
-    .addScaledVector(up, (minU + maxU) * 0.5);
-
-  const quaternion = new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(right, up, normal)
-  );
-
-  return {
-    center,
-    normal,
-    up,
-    quaternion,
-    width: maxR - minR,
-    height: maxU - minU,
-    tiltDeg,
-  };
-}
-
-// =====================================
-// SCREEN PANEL
-// =====================================
-
-export default function ScreenPanel({
-  scene,
-  match,
-  pxWidth,
-  focused,
-  onFocus,
-  onFrame,
-  up = [0, 1, 0],
-  tiltDeg = 0,
-  flipFacing = false,
-  inset = 0.025,
-  debug = false,
-  children,
-}: ScreenPanelProps) {
-  const [hovered, setHovered] = useState(false);
-
-  const onFrameRef = useRef(onFrame);
-
+  // draw again once the web fonts have loaded
   useEffect(() => {
-    onFrameRef.current = onFrame;
-  }, [onFrame]);
+    let alive = true;
+    document.fonts?.ready.then(() => {
+      if (!alive) return;
+      draw(texture.image as HTMLCanvasElement, data);
+      texture.needsUpdate = true;
+    });
+    return () => {
+      alive = false;
+    };
+  }, [texture, data]);
 
-  const upHint = useMemo(
-    () => new THREE.Vector3(...up),
-    [up[0], up[1], up[2]]
-  );
-
-  // Calculate screen geometry once.
-
-  const frame = useMemo(() => {
-    const mesh = findScreenMesh(scene, match);
-
-    if (!mesh) return null;
-
-    return getScreenFrame(mesh, upHint, flipFacing, tiltDeg);
-  }, [scene, match, upHint, flipFacing, tiltDeg]);
-
-  useEffect(() => {
-    if (frame) {
-      onFrameRef.current?.(frame);
-    }
-  }, [frame]);
-
-  useCursor(hovered && !focused);
-
-  if (!frame) return null;
-
-  const { center, quaternion, width, height } = frame;
-
-  const pxHeight = Math.round((pxWidth * height) / width);
-
-  const uiWidth = width * (1 - 2 * inset);
-
-  const htmlScale =
-    (uiWidth * 400) / (pxWidth * DISTANCE_FACTOR) * FIT;
-
-  const lift = width * 0.002;
-
+  // Goes inside the group that already sits on the screen (position + rotation),
+  // lifted a hair so it never flickers against the hidden screen mesh.
   return (
-    <group position={center} quaternion={quaternion}>
-
-      {/* =================================
-          SCREEN CLICK AREA
-          ================================= */}
-
-      <mesh
-        position={[0, 0, lift * 0.25]}
-        onClick={(e) => {
-          e.stopPropagation();
-
-          if (!focused) {
-            onFocus();
-          }
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-        }}
-        onPointerOut={() => setHovered(false)}
-      >
-        <planeGeometry
-          args={[
-            width * HIT_PADDING_X,
-            height * HIT_PADDING_Y,
-          ]}
-        />
-
-        <meshBasicMaterial
-          color="#ffffff"
-          transparent
-          opacity={hovered && !focused ? 0.06 : 0}
-          depthWrite={false}
-          toneMapped={false}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* =================================
-          DEBUG SCREEN
-          ================================= */}
-
-      {debug && (
-        <mesh position={[0, 0, lift * 0.5]}>
-          <planeGeometry args={[width, height]} />
-
-          <meshBasicMaterial
-            color="#00ffff"
-            transparent
-            opacity={0.25}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
-
-      {/* =================================
-          SCREEN UI
-          ALWAYS RENDERED
-          ================================= */}
-
-      <Html
-        transform
-        distanceFactor={DISTANCE_FACTOR}
-        position={[0, 0, lift]}
-        scale={htmlScale}
-        pointerEvents={focused ? "auto" : "none"}
-        zIndexRange={[100, 0]}
-      >
-        <div
-          onClick={stop}
-          onPointerDown={stop}
-          onPointerUp={stop}
-          style={{
-            width: pxWidth,
-            height: pxHeight,
-            borderRadius: Math.round(pxWidth * 0.015),
-            pointerEvents: focused ? "auto" : "none",
-          }}
-          className="relative overflow-hidden"
-        >
-          {/* Your Monitor / Laptop / Phone UI */}
-
-          {children}
-
-          {/* Glass effect */}
-
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              boxShadow: "inset 0 0 70px rgba(0, 0, 0, 0.5)",
-              background:
-                "linear-gradient(115deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 35%)",
-            }}
-          />
-        </div>
-      </Html>
-    </group>
+    <mesh position={[0, 0, width * 0.0015]}>
+      <planeGeometry args={[width * 1.004, height * 1.004]} />
+      <meshBasicMaterial
+        map={texture}
+        toneMapped={false}
+        polygonOffset
+        polygonOffsetFactor={-1}
+        polygonOffsetUnits={-1}
+      />
+    </mesh>
   );
 }
+
+export default memo(ScreenPlane);
