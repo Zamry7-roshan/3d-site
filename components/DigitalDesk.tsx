@@ -61,7 +61,7 @@ const MOBILE_FOCUS_SCALE: Partial<Record<ScreenId, number>> = {
 const MOBILE_SHEET: Partial<Record<ScreenId, boolean>> = {
   monitor: true,
   laptop: true,
-  phone: false,
+  phone: true, // the phone screen is a picture in 3D on mobile, so it opens the full page
 };
 
 // How long to wait for the camera to arrive before the page slides up (ms).

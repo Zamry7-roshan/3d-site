@@ -14,7 +14,8 @@ import * as THREE from "three";
 import { Html, useCursor } from "@react-three/drei";
 import type { ScreenFrame, ScreenObjectProps } from "./Monitor";
 import { LiveClock, CLOCK_CITY } from "./ScreenClock";
-import { HTML_RES } from "../Responsive";
+import { HTML_RES, useIsMobile } from "../Responsive";
+import ScreenPlane, { type CardData } from "./ScreenPanel";
 
 // =====================================
 // PHONE SCREEN CONFIG
@@ -813,7 +814,20 @@ export function PhoneMobile() {
 // PHONE (screen tracking + click area + HTML overlay)
 // =====================================
 
+// PHONE: a flat picture drawn on the phone inside the 3D scene (see ScreenPanel.tsx).
+const MOBILE_CARD: CardData = {
+  eyebrow: "CONTACT",
+  badge: PROFILE.availability || undefined,
+  title: ["Let's", "talk."],
+  rows: [
+    { text: PROFILE.name, sub: PROFILE.title },
+    ...(PROFILE.email ? [{ text: "Email", sub: PROFILE.email }] : []),
+    ...(PROFILE.phone ? [{ text: "Phone", sub: PROFILE.phone }] : []),
+  ],
+};
+
 function Phone({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
+  const mobile = useIsMobile();
   const [hovered, setHovered] = useState(false);
 
   const onFrameRef = useRef(onFrame);
@@ -893,41 +907,47 @@ function Phone({ scene, focused, onFocus, onFrame }: ScreenObjectProps) {
       </mesh>
 
       {/* SCREEN UI - ALWAYS RENDERED, CLICKABLE WHEN ZOOMED IN */}
-      <Html
-        transform
-        distanceFactor={DISTANCE_FACTOR}
-        position={[0, 0, 0]}
-        scale={htmlScale}
-        pointerEvents={focused ? "auto" : "none"}
-        zIndexRange={[100, 0]}
-      >
-        <div
-          onClick={stop}
-          onPointerDown={stop}
-          onPointerUp={stop}
-          onWheel={stop}
-          style={{
-            width: domWidth,
-            height: domHeight,
-            borderRadius: Math.round(CORNER * RES),
-            pointerEvents: focused ? "auto" : "none",
-          }}
-          className="relative overflow-hidden"
+      {/* On a phone the HTML overlay can drift away from the model, so a
+          picture is drawn inside the 3D scene instead (tap opens the full page). */}
+      {mobile ? (
+        <ScreenPlane frame={frame} data={MOBILE_CARD} />
+      ) : (
+        <Html
+          transform
+          distanceFactor={DISTANCE_FACTOR}
+          position={[0, 0, 0]}
+          scale={htmlScale}
+          pointerEvents={focused ? "auto" : "none"}
+          zIndexRange={[100, 0]}
         >
-          <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
-            <PhoneScreen />
-          </div>
-
-          {/* Glass effect */}
           <div
-            className="pointer-events-none absolute inset-0"
+            onClick={stop}
+            onPointerDown={stop}
+            onPointerUp={stop}
+            onWheel={stop}
             style={{
-              background:
-                "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
+              width: domWidth,
+              height: domHeight,
+              borderRadius: Math.round(CORNER * RES),
+              pointerEvents: focused ? "auto" : "none",
             }}
-          />
-        </div>
-      </Html>
+            className="relative overflow-hidden"
+          >
+            <div style={{ width: PX_WIDTH, height: pxHeight, zoom: RES }}>
+              <PhoneScreen />
+            </div>
+
+            {/* Glass effect */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(115deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 35%)",
+              }}
+            />
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
