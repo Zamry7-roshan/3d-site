@@ -27,9 +27,11 @@ const BOB_SPEED = 1.4;
 const FADE_SPEED = 5;
 const HOVER_SCALE = 1.28;
 
-// PHONES: a diamond is never drawn smaller than this on screen (in pixels),
-// so a finger can hit it. The glow around it is part of this size.
-const MOBILE_MIN_PX = 38; // smaller = smaller diamonds on phones (was 96)
+// DIAMOND SIZE ON SCREEN (in pixels, the glow around it included).
+// Same behaviour on phone and computer: the diamond is kept at least this big,
+// so it looks and works the same everywhere. Smaller number = smaller diamond.
+const MOBILE_MIN_PX = 30; // phones
+const DESKTOP_MIN_PX = 40; // computers
 
 // GLOW SETTINGS
 // GLOW_BOOST makes the colours brighter than white, which is what makes the
@@ -260,7 +262,7 @@ function Marker({
     material.color.setRGB(glow * 0.9, glow * 0.96, glow);
     ringMaterial.color.setRGB(glow * 0.8, glow * 0.9, glow);
 
-    // PHONES: grow the diamond when it would be too small to tap.
+    // Grow the diamond when it would be too small to see / tap.
     // size on screen (px) = SIZE * screen height / (2 * distance * tan(fov / 2))
     let boost = 1;
     if (minPx > 0) {
@@ -361,7 +363,7 @@ export default function Hotspots({
             position={position}
             phase={i * 1.3}
             visible={visible}
-            minPx={mobile ? MOBILE_MIN_PX : 0}
+            minPx={mobile ? MOBILE_MIN_PX : DESKTOP_MIN_PX}
             onClick={() => onSelect(marker.id)}
           />
         );
