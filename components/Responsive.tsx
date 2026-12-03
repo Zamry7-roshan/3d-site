@@ -40,8 +40,4 @@ export function useIsMobile(): boolean {
  * How much bigger than the screen the HTML screens are drawn, then scaled down.
  * 2 = sharp (desktop). 1 = normal (touch devices, to save memory).
  */
-export const HTML_RES: number =
-  typeof window !== "undefined" &&
-  window.matchMedia("(pointer: coarse)").matches
-    ? 1
-    : 2;
+export const HTML_RES: number = 2;
