@@ -29,7 +29,7 @@ const HOVER_SCALE = 1.28;
 
 // PHONES: a diamond is never drawn smaller than this on screen (in pixels),
 // so a finger can hit it. The glow around it is part of this size.
-const MOBILE_MIN_PX = 96;
+const MOBILE_MIN_PX = 38; // smaller = smaller diamonds on phones (was 96)
 
 // GLOW SETTINGS
 // GLOW_BOOST makes the colours brighter than white, which is what makes the
