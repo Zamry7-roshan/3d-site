@@ -104,7 +104,7 @@ const FOCUS_ZOOM_OUT = 1.25;
 
 const BASE_FOV = 36; // computer, wide window: unchanged
 const MIN_HORIZONTAL_FOV_DESKTOP = 52; // degrees
-const MIN_HORIZONTAL_FOV_MOBILE = 36; // narrower on phones: closer, bigger objects (try 32 to 40)
+const MIN_HORIZONTAL_FOV_MOBILE = 0; // narrower on phones: closer, bigger objects (try 32 to 40)
 const MAX_FOV = 80;
 
 // Kept outside the component so the React lint rule allows it.
