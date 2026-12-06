@@ -331,6 +331,96 @@ function MobileSheet({ id, onClose }: { id: SheetId; onClose: () => void }) {
   );
 }
 
+// =====================================
+// NAV BAR (bottom of the screen)
+// Each item flies the camera to its object, like clicking the object itself.
+// Click the active item again to go back to the desk.
+// =====================================
+
+const NAV_ITEMS: { id: ScreenId; label: string; short: string }[] = [
+  { id: "monitor", label: "Projects", short: "Projects" },
+  { id: "laptop", label: "Experience", short: "Work" },
+  { id: "phone", label: "Contact", short: "Contact" },
+  { id: "radio", label: "Music", short: "Music" },
+];
+
+const NAV_MONO =
+  'var(--font-mono), "JetBrains Mono", ui-monospace, Menlo, monospace';
+
+function NavBar({
+  focus,
+  mobile,
+  onSelect,
+}: {
+  focus: ScreenId | null;
+  mobile: boolean;
+  onSelect: (id: ScreenId) => void;
+}) {
+  return (
+    <nav
+      aria-label="Explore the desk"
+      style={{
+        position: "absolute",
+        left: "50%",
+        bottom: mobile ? "calc(env(safe-area-inset-bottom, 0px) + 14px)" : 22,
+        transform: "translateX(-50%)",
+        zIndex: 50, // above the letterbox and the 3D screens' click areas
+        display: "flex",
+        gap: 4,
+        padding: 4,
+        maxWidth: "calc(100vw - 24px)",
+        borderRadius: 999,
+        border: "1px solid rgba(110,168,255,0.22)",
+        background: "rgba(5,7,15,0.62)",
+        backdropFilter: "blur(10px)",
+        WebkitBackdropFilter: "blur(10px)",
+        boxShadow: "0 10px 40px rgba(0,0,0,0.45)",
+      }}
+    >
+      {NAV_ITEMS.map((item, i) => {
+        const active = focus === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSelect(item.id)}
+            aria-pressed={active}
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              gap: 6,
+              height: mobile ? 38 : 40,
+              padding: mobile ? "0 12px" : "0 18px",
+              alignSelf: "center",
+              lineHeight: mobile ? "38px" : "40px",
+              borderRadius: 999,
+              border: "none",
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              background: active ? "rgba(110,168,255,0.18)" : "transparent",
+              color: active ? "#ffffff" : "rgba(232,236,248,0.72)",
+              fontFamily: NAV_MONO,
+              fontSize: mobile ? 11 : 12,
+              letterSpacing: mobile ? 1.2 : 2,
+              textTransform: "uppercase",
+              transition: "background 0.25s ease, color 0.25s ease",
+            }}
+          >
+            {!mobile && (
+              <span
+                style={{ color: active ? "#5ad1ff" : "#6ea8ff", fontSize: 10 }}
+              >
+                {String(i + 1).padStart(2, "0")}
+              </span>
+            )}
+            {mobile ? item.short : item.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 export default function DigitalDesk() {
   const mobile = useIsMobile();
 
@@ -610,7 +700,7 @@ export default function DigitalDesk() {
         <h1 className={mobile ? "text-xl font-bold" : "text-2xl font-bold"}>
           Roshan Zamry
         </h1>
-        <p className="text-sm text-gray-400">Frontend Developer</p>
+        <p className="text-sm text-gray-400">Software Engineer</p>
       </div>
 
       {/* BACK BUTTON (when zoomed in; the full-screen page has its own Close) */}
@@ -644,24 +734,13 @@ export default function DigitalDesk() {
         </button>
       )}
 
-      {/* HINT */}
+      {/* NAV BAR: jumps the camera straight to an object (computer and phone) */}
       {hasScreens && !showSheet && (
-        <p
-          className="pointer-events-none absolute inset-x-0 px-4 text-center text-sm text-white/70"
-          style={{
-            bottom: mobile
-              ? "calc(env(safe-area-inset-bottom, 0px) + 16px)"
-              : "2.2vh",
-          }}
-        >
-          {focused
-            ? mobile
-              ? "Tap Back to return"
-              : "Click outside the screen or press Esc to go back"
-            : mobile
-              ? "Tap a glowing diamond to explore"
-              : "Click the monitor, laptop, phone or radio to explore"}
-        </p>
+        <NavBar
+          focus={focus}
+          mobile={mobile}
+          onSelect={(id) => (id === focus ? handleBlur() : handleFocus(id))}
+        />
       )}
 
       {/* FULL-SCREEN PAGE ON A PHONE */}
