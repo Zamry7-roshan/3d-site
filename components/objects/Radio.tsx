@@ -37,9 +37,10 @@ const VOLUME = 0.8;
 // Bigger number = further away (try 1.3 close ... 1.8 far).
 const ZOOM_MARGIN = 1.45;
 
-// On a phone the camera goes close to the SCREEN instead, so the tap areas
-// (left = previous, middle = play / pause, right = next) are big enough.
-const MOBILE_ZOOM_MARGIN = 1.2;
+// Same on a phone: the whole radio, with a smaller margin so the screen's
+// tap areas stay big. 1 = radio touches the sides of the phone screen.
+// Bigger number = further away (try 1.05 close ... 1.3 far).
+const MOBILE_ZOOM_MARGIN = 1.1;
 
 // The radio screen mesh in the GLB is called "Object_9.004"
 // (three.js may remove the dot, so both spellings are matched)
@@ -475,30 +476,25 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
     new THREE.Matrix4().makeBasis(right, up, normal),
   );
 
-  // Size the camera should frame: the whole radio on desktop, the screen on a phone.
+  // Size the camera should frame: the whole radio, on computer and phone.
   // (The display plane below still uses the real screen size.)
-  let frameWidth = width * MOBILE_ZOOM_MARGIN;
-  let frameHeight = height * MOBILE_ZOOM_MARGIN;
+  const margin = isMobileViewport() ? MOBILE_ZOOM_MARGIN : ZOOM_MARGIN;
+  let frameWidth = width * 2.6;
+  let frameHeight = height * 2.6;
 
-  if (!isMobileViewport()) {
-    frameWidth = width * 2.6;
-    frameHeight = height * 2.6;
-    const radio = scene.getObjectByName("RADIO");
-    if (radio) {
-      const rs = new THREE.Box3()
-        .setFromObject(radio)
-        .getSize(new THREE.Vector3());
-      frameWidth =
-        (Math.abs(right.x) * rs.x +
-          Math.abs(right.y) * rs.y +
-          Math.abs(right.z) * rs.z) *
-        ZOOM_MARGIN;
-      frameHeight =
-        (Math.abs(up.x) * rs.x +
-          Math.abs(up.y) * rs.y +
-          Math.abs(up.z) * rs.z) *
-        ZOOM_MARGIN;
-    }
+  const radio = scene.getObjectByName("RADIO");
+  if (radio) {
+    const rs = new THREE.Box3()
+      .setFromObject(radio)
+      .getSize(new THREE.Vector3());
+    frameWidth =
+      (Math.abs(right.x) * rs.x +
+        Math.abs(right.y) * rs.y +
+        Math.abs(right.z) * rs.z) *
+      margin;
+    frameHeight =
+      (Math.abs(up.x) * rs.x + Math.abs(up.y) * rs.y + Math.abs(up.z) * rs.z) *
+      margin;
   }
 
   return {
