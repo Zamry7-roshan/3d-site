@@ -37,9 +37,12 @@ const VOLUME = 0.8;
 // Bigger number = further away (try 1.3 close ... 1.8 far).
 const ZOOM_MARGIN = 1.45;
 
-// Same on a phone: the whole radio, with a smaller margin so the screen's
-// tap areas stay big. 1 = radio touches the sides of the phone screen.
-// Bigger number = further away (try 1.05 close ... 1.3 far).
+// PHONE: the camera first goes close to the radio's SCREEN, so the song name
+// is easy to read. 1 = screen touches the sides of the phone. Bigger = further.
+const MOBILE_SCREEN_MARGIN = 1.2;
+
+// PHONE: pinching out stops when the WHOLE radio fits, with this margin.
+// 1 = radio touches the sides of the phone screen (try 1.05 ... 1.3).
 const MOBILE_ZOOM_MARGIN = 1.2;
 
 // The radio screen mesh in the GLB is called "Object_9.004"
@@ -478,7 +481,8 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
 
   // Size the camera should frame: the whole radio, on computer and phone.
   // (The display plane below still uses the real screen size.)
-  const margin = isMobileViewport() ? MOBILE_ZOOM_MARGIN : ZOOM_MARGIN;
+  const mobile = isMobileViewport();
+  const margin = mobile ? MOBILE_ZOOM_MARGIN : ZOOM_MARGIN;
   let frameWidth = width * 2.6;
   let frameHeight = height * 2.6;
 
@@ -497,6 +501,14 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
       margin;
   }
 
+  // Desktop: the camera frames the whole radio. Phone: it starts close on the
+  // screen, and pinching out is allowed up to the whole-radio view.
+  const wholeRadio = { width: frameWidth, height: frameHeight };
+  if (mobile) {
+    frameWidth = width * MOBILE_SCREEN_MARGIN;
+    frameHeight = height * MOBILE_SCREEN_MARGIN;
+  }
+
   return {
     position: center.clone().addScaledVector(normal, 0.0015),
     quaternion,
@@ -510,6 +522,7 @@ function computeLayout(scene: THREE.Object3D): Layout | null {
       width: frameWidth,
       height: frameHeight,
       tiltDeg: 0,
+      zoomOut: mobile ? wholeRadio : undefined,
     },
   };
 }

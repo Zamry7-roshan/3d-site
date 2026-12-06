@@ -28,6 +28,9 @@ export interface ScreenFrame {
   width: number;
   height: number;
   tiltDeg: number;
+  // optional: how far you may pinch / scroll out while zoomed in (the size
+  // that should still fit on screen at the furthest point)
+  zoomOut?: { width: number; height: number };
 }
 
 export interface ScreenObjectProps {

@@ -149,12 +149,15 @@ function FocusRotationLimit({
   controlsRef,
   limits,
   mobile,
+  zoomOut,
 }: {
   focus: ScreenId | null;
   controlsRef: RefObject<OrbitControlsImpl | null>;
   limits: OrbitLimits;
   mobile: boolean;
+  zoomOut?: { width: number; height: number }; // furthest view allowed (optional)
 }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const lastFocus = useRef<ScreenId | null>(null);
   const settled = useRef(true);
   const sawDisabled = useRef(false);
@@ -212,6 +215,16 @@ function FocusRotationLimit({
       // zoom in: as before. zoom out: only a little beyond the zoomed view.
       controls.minDistance = Math.min(limits.minDistance, dist);
       controls.maxDistance = dist * FOCUS_ZOOM_OUT;
+
+      // this object allows zooming out further: until `zoomOut` fits on screen
+      if (zoomOut) {
+        const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+        const fit = Math.max(
+          zoomOut.height / 2 / tanHalf,
+          zoomOut.width / 2 / (tanHalf * camera.aspect),
+        );
+        controls.maxDistance = Math.max(controls.maxDistance, fit);
+      }
     } else {
       controls.minAzimuthAngle = limits.minAzimuthAngle;
       controls.maxAzimuthAngle = limits.maxAzimuthAngle;
@@ -655,6 +668,7 @@ export default function DigitalDesk() {
           controlsRef={controlsRef}
           limits={limits}
           mobile={mobile}
+          zoomOut={cameraFocus ? screens[cameraFocus]?.zoomOut : undefined}
         />
         <CameraRig target={target} controlsRef={controlsRef} limits={limits} />
 
