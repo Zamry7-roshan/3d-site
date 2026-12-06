@@ -6,20 +6,21 @@ import { useProgress } from "@react-three/drei";
 // =====================================
 // PAGE LOADER  (components/Loader.tsx)
 //
-// The 3D scene loads BEHIND this loader. When the model, textures and fonts
-// are ready, the two halves slide apart like curtains.
+// The 3D scene loads BEHIND this loader. While it loads, a small wireframe of
+// the room builds itself in real CSS 3D (grid floor, walls rising with the
+// progress, then the desk, monitor and window light up), framed like a 3D
+// editor viewport. When everything is ready the camera "enters" the room:
+// the wireframe flies toward you and the real scene appears.
 //
-// SMOOTHNESS: the counter, bar and status text are updated straight in the DOM
-// (no React re-render every frame), the drawing is memoised, only a few light
-// animations run, and the bar uses transform only. That leaves the main thread
-// free for the 3D model to load.
+// SMOOTHNESS: the counter, bar and room are updated straight in the DOM
+// (no React re-render every frame), and the bar uses transform only.
 // =====================================
 
 const MIN_SHOW_MS = 2200; // never flash by faster than this
 const SETTLE_MS = 1200; // extra wait after the assets are ready (shadows, light, screens)
 const MAX_WAIT_MS = 20000; // safety: never block the site forever
 const HOLD_AT_100_MS = 350; // short pause on 100% before opening
-const CURTAIN_MS = 1100; // how long the curtains take to open
+const EXIT_MS = 1100; // how long the "enter the room" exit takes
 
 const FONT_UI =
   'var(--font-ui), "Space Grotesk", ui-sans-serif, system-ui, sans-serif';
@@ -32,263 +33,176 @@ const T = {
   text: "#e8ecf8",
   dim: "#7b86a3",
   blue: "#6ea8ff",
-  cyan: "#5ad1ff",
-  violet: "#9b8cff",
+  moon: "#9fb8ff",
+  lamp: "#ffd9a0",
 };
 
-const ACCENT_GRADIENT = `linear-gradient(135deg, ${T.cyan}, ${T.blue} 50%, ${T.violet})`;
-
-const BACKDROP = `radial-gradient(900px 520px at 80% -10%, rgba(110,168,255,0.20), transparent 60%), radial-gradient(700px 460px at 0% 110%, rgba(155,140,255,0.14), transparent 60%), ${T.bg}`;
-
-// the same accent colours as your project panels
-const PANEL_COLORS = ["#5ad1ff", "#ff6b4a", "#4ade80", "#34d399", "#9b8cff"];
-
-// steady pseudo-random stars (same on every load)
-const rnd = (n: number) => {
-  const x = Math.sin(n * 127.1) * 43758.5453;
-  return x - Math.floor(x);
-};
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
-// 24 stars; on phones only the first 12 are drawn (see CSS: .ld-star-x)
-const STARS = Array.from({ length: 24 }, (_, i) => ({
-  left: r2(rnd(i + 1) * 100),
-  top: r2(rnd(i + 101) * 100),
-  size: r2(1 + rnd(i + 201) * 2),
-  delay: r2(rnd(i + 301) * 4),
-  dur: r2(2.5 + rnd(i + 401) * 3),
-}));
+const BACKDROP = `radial-gradient(900px 520px at 15% -10%, rgba(110,168,255,0.14), transparent 60%), ${T.bg}`;
 
 const STATUS = [
-  { upTo: 25, text: "Unpacking the desk" },
-  { upTo: 55, text: "Hanging the moon" },
-  { upTo: 85, text: "Warming up the screens" },
-  { upTo: 101, text: "Almost there" },
+  { upTo: 30, text: "Loading geometry" },
+  { upTo: 60, text: "Raising the walls" },
+  { upTo: 88, text: "Baking moonlight" },
+  { upTo: 101, text: "Entering the room" },
 ];
 
-const gradientText: CSSProperties = {
-  background: ACCENT_GRADIENT,
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
-  WebkitTextFillColor: "transparent",
-};
+// room size: fits phones upright and sideways
+const ROOM = "min(250px, 56vw, 36vh)";
 
 const CSS = `
-@keyframes ld-draw { to { stroke-dashoffset: 0; } }
-@keyframes ld-pop {
-  from { opacity: 0; transform: scaleY(0.15); }
-  to   { opacity: 1; transform: scaleY(1); }
+.ld-stage { perspective: 1100px; }
+.ld-room {
+  --s: ${ROOM};
+  --p: 0.04;
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  transform-style: preserve-3d;
+  animation: ld-orbit 7s ease-in-out infinite alternate;
 }
-@keyframes ld-twinkle { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.85; } }
-
-.ld-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: ld-draw 1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+@keyframes ld-orbit {
+  from { transform: translateY(calc(var(--s) * -0.12)) rotateX(-24deg) rotateY(-28deg); }
+  to   { transform: translateY(calc(var(--s) * -0.12)) rotateX(-18deg) rotateY(-52deg); }
 }
-.ld-panel {
-  transform-box: fill-box;
+.ld-face {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: border-box;
+  border: 1px solid rgba(110,168,255,0.55);
+  background: rgba(110,168,255,0.035);
+  backface-visibility: visible;
+}
+.ld-floor {
+  width: var(--s);
+  height: var(--s);
+  transform: translate(-50%, -50%) translateY(calc(var(--s) * 0.35)) rotateX(90deg);
+  background-color: rgba(110,168,255,0.03);
+  background-image:
+    linear-gradient(rgba(110,168,255,0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110,168,255,0.22) 1px, transparent 1px);
+  background-size: calc(var(--s) / 8) calc(var(--s) / 8);
+}
+.ld-wall {
+  width: var(--s);
+  height: calc(var(--s) * 0.7);
   transform-origin: 50% 100%;
-  opacity: 0;
-  animation: ld-pop 0.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  transition: transform 0.25s linear;
 }
-.ld-star { will-change: opacity; }
+.ld-back {
+  transform: translate(-50%, -50%) translateZ(calc(var(--s) * -0.5)) scaleY(var(--p));
+}
+.ld-left {
+  transform: translate(-50%, -50%) translateX(calc(var(--s) * -0.5)) rotateY(90deg) scaleY(var(--p));
+}
+.ld-window {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 14%;
+  bottom: 30%;
+  border: 1px solid rgba(159,184,255,0.7);
+  background-image:
+    linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(159,184,255,0.7) calc(50% - 0.5px), rgba(159,184,255,0.7) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(transparent calc(50% - 0.5px), rgba(159,184,255,0.7) calc(50% - 0.5px), rgba(159,184,255,0.7) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  transition: background-color 0.8s ease, box-shadow 0.8s ease;
+}
+.ld-room[data-stage="3"] .ld-window {
+  background-color: rgba(159,184,255,0.22);
+  box-shadow: 0 0 28px rgba(127,155,255,0.55);
+}
+.ld-frame { left: 8%; right: 8%; top: 12%; height: 34%; border: 1px solid rgba(110,168,255,0.45); }
 
-/* phones: fewer stars, shorter top line, tighter spacing */
-@media (max-width: 767px) {
-  .ld-star-x { display: none; }
+/* furniture: hidden until its stage */
+.ld-item { opacity: 0; transition: opacity 0.6s ease; }
+.ld-room[data-stage="1"] .ld-s1,
+.ld-room[data-stage="2"] .ld-s1, .ld-room[data-stage="2"] .ld-s2,
+.ld-room[data-stage="3"] .ld-s1, .ld-room[data-stage="3"] .ld-s2,
+.ld-room[data-stage="3"] .ld-s3 { opacity: 1; }
+
+.ld-desk-top {
+  width: calc(var(--s) * 0.52);
+  height: calc(var(--s) * 0.2);
+  transform: translate(-50%, -50%) translate3d(calc(var(--s) * 0.04), calc(var(--s) * 0.13), calc(var(--s) * -0.39)) rotateX(90deg);
 }
+.ld-desk-front {
+  width: calc(var(--s) * 0.52);
+  height: calc(var(--s) * 0.22);
+  transform: translate(-50%, -50%) translate3d(calc(var(--s) * 0.04), calc(var(--s) * 0.24), calc(var(--s) * -0.29));
+}
+.ld-monitor {
+  width: calc(var(--s) * 0.24);
+  height: calc(var(--s) * 0.13);
+  transform: translate(-50%, -50%) translate3d(calc(var(--s) * -0.02), calc(var(--s) * 0.04), calc(var(--s) * -0.44));
+  background: rgba(110,168,255,0.12);
+}
+.ld-room[data-stage="3"] .ld-monitor {
+  background: rgba(110,168,255,0.35);
+  box-shadow: 0 0 22px rgba(110,168,255,0.6);
+}
+.ld-laptop {
+  width: calc(var(--s) * 0.11);
+  height: calc(var(--s) * 0.07);
+  transform: translate(-50%, -50%) translate3d(calc(var(--s) * 0.18), calc(var(--s) * 0.095), calc(var(--s) * -0.38)) rotateX(-12deg);
+  background: rgba(110,168,255,0.14);
+}
+.ld-lamp {
+  width: calc(var(--s) * 0.05);
+  height: calc(var(--s) * 0.05);
+  border-radius: 50%;
+  border-color: rgba(255,217,160,0.8);
+  background: rgba(255,217,160,0.5);
+  box-shadow: 0 0 18px rgba(255,190,110,0.7);
+  transform: translate(-50%, -50%) translate3d(calc(var(--s) * 0.27), calc(var(--s) * 0.0), calc(var(--s) * -0.42));
+}
+
+/* viewport frame corners */
+.ld-corner { position: absolute; width: 14px; height: 14px; border-color: rgba(110,168,255,0.5); border-style: solid; border-width: 0; }
+
 @media (max-width: 520px) {
   .ld-top-right { display: none; }
   .ld-top { justify-content: center !important; }
+  .ld-hud-side { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-draw { animation: none; stroke-dashoffset: 0; }
-  .ld-panel { animation: none; opacity: 1; }
-  .ld-star { animation: none !important; }
+  .ld-room { animation: none; transform: translateY(calc(var(--s) * -0.12)) rotateX(-22deg) rotateY(-40deg); }
 }
 `;
 
-// ---------- static pieces (memoised: they never re-render) ----------
-
-const Stars = memo(function Stars() {
+const Room = memo(function Room({
+  roomRef,
+}: {
+  roomRef: React.RefObject<HTMLDivElement | null>;
+}) {
   return (
-    <div
-      aria-hidden
-      style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-    >
-      {STARS.map((s, i) => (
-        <span
-          key={i}
-          className={i >= 12 ? "ld-star ld-star-x" : "ld-star"}
+    <div ref={roomRef} className="ld-room" data-stage="0">
+      <div className="ld-face ld-floor" />
+      <div className="ld-face ld-wall ld-back">
+        <div
+          className="ld-face ld-frame ld-item ld-s2"
           style={{
-            position: "absolute",
-            left: `${s.left}%`,
-            top: `${s.top}%`,
-            width: s.size,
-            height: s.size,
-            borderRadius: "50%",
-            background: "#cfe0ff",
-            opacity: 0.2,
-            animation: `ld-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
+            left: "30%",
+            right: "30%",
+            top: "8%",
+            height: "24%",
+            transform: "none",
           }}
         />
-      ))}
+      </div>
+      <div className="ld-face ld-wall ld-left">
+        <div className="ld-window ld-item ld-s1" />
+      </div>
+      <div className="ld-face ld-item ld-s1 ld-desk-top" />
+      <div className="ld-face ld-item ld-s1 ld-desk-front" />
+      <div className="ld-face ld-item ld-s2 ld-monitor" />
+      <div className="ld-face ld-item ld-s2 ld-laptop" />
+      <div className="ld-face ld-item ld-s3 ld-lamp" />
     </div>
   );
 });
 
-const Scene = memo(function Scene() {
-  return (
-    <svg
-      viewBox="0 0 280 170"
-      aria-hidden
-      style={{
-        // never taller than 40% of the screen height (phones held sideways)
-        width: "min(360px, 78vw, 66vh)",
-        height: "auto",
-        overflow: "visible",
-        flexShrink: 0,
-      }}
-    >
-      <defs>
-        <linearGradient id="ld-stroke" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={T.cyan} />
-          <stop offset="55%" stopColor={T.blue} />
-          <stop offset="100%" stopColor={T.violet} />
-        </linearGradient>
-        <radialGradient id="ld-moon" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#bcd0ff" stopOpacity="0.7" />
-          <stop offset="100%" stopColor="#7f9bff" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="ld-lamp" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#ffd9a0" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#ffb55a" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* static glows (no animation = no repainting) */}
-      <circle cx="244" cy="26" r="26" fill="url(#ld-moon)" />
-      <circle cx="54" cy="104" r="30" fill="url(#ld-lamp)" />
-
-      {/* moon */}
-      <circle
-        cx="244"
-        cy="26"
-        r="9"
-        fill="none"
-        stroke="url(#ld-stroke)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        pathLength={1}
-        className="ld-draw"
-        style={{ animationDelay: "0.1s" }}
-      />
-
-      {/* desk */}
-      <path
-        d="M8 142 H272"
-        fill="none"
-        stroke="url(#ld-stroke)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        pathLength={1}
-        className="ld-draw"
-      />
-
-      {/* monitor */}
-      <path
-        d="M76 36 H204 A6 6 0 0 1 210 42 V96 A6 6 0 0 1 204 102 H76 A6 6 0 0 1 70 96 V42 A6 6 0 0 1 76 36 Z"
-        fill="rgba(110,168,255,0.05)"
-        stroke="url(#ld-stroke)"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        pathLength={1}
-        className="ld-draw"
-        style={{ animationDelay: "0.2s" }}
-      />
-      <path
-        d="M140 102 V130 M120 130 H160"
-        fill="none"
-        stroke="url(#ld-stroke)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        pathLength={1}
-        className="ld-draw"
-        style={{ animationDelay: "0.45s" }}
-      />
-
-      {/* the project panels on the monitor (2 folded, 1 open, 2 folded) */}
-      {[
-        { x: 78, w: 9 },
-        { x: 91, w: 9 },
-        { x: 104, w: 54 },
-        { x: 162, w: 9 },
-        { x: 175, w: 9 },
-      ].map((p, i) => (
-        <rect
-          key={i}
-          x={p.x}
-          y={44}
-          width={p.w}
-          height={50}
-          rx={3}
-          fill={PANEL_COLORS[i]}
-          fillOpacity={0.6}
-          className="ld-panel"
-          style={{ animationDelay: `${0.8 + i * 0.14}s` }}
-        />
-      ))}
-
-      {/* laptop */}
-      <path
-        d="M222 134 V108 A3 3 0 0 1 225 105 H259 A3 3 0 0 1 262 108 V134 Z"
-        fill="rgba(155,140,255,0.06)"
-        stroke="url(#ld-stroke)"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        pathLength={1}
-        className="ld-draw"
-        style={{ animationDelay: "0.6s" }}
-      />
-      <path
-        d="M216 134 H268 L270 142 H214 Z"
-        fill="none"
-        stroke="url(#ld-stroke)"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        pathLength={1}
-        className="ld-draw"
-        style={{ animationDelay: "0.75s" }}
-      />
-
-      {/* lamp */}
-      <path
-        d="M24 142 H48 M36 142 L36 114 L54 98"
-        fill="none"
-        stroke="url(#ld-stroke)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        className="ld-draw"
-        style={{ animationDelay: "0.4s" }}
-      />
-      <path
-        d="M47 92 L62 100 L56 110 Z"
-        fill="rgba(255,217,160,0.35)"
-        stroke="#ffd9a0"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-        pathLength={1}
-        className="ld-draw"
-        style={{ animationDelay: "0.9s" }}
-      />
-    </svg>
-  );
-});
+const corner = (pos: CSSProperties): CSSProperties => pos;
 
 // "ready" is optional. Without it the loader works out by itself when the page
 // and the 3D assets (model, textures) have finished loading.
@@ -339,8 +253,8 @@ export default function Loader({ ready }: { ready?: boolean }) {
   const shownRef = useRef(0);
 
   // elements updated directly (no React re-render per frame)
-  const outlineRef = useRef<HTMLSpanElement>(null);
-  const fillRef = useRef<HTMLSpanElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const pctRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLSpanElement>(null);
 
@@ -392,15 +306,20 @@ export default function Loader({ ready }: { ready?: boolean }) {
         barRef.current.style.transform = `scaleX(${v / 100})`;
       }
 
-      // number + fill: only when the whole number changes (max 100 times)
+      // number + room build: only when the whole number changes (max 100 times)
       const pct = Math.min(100, Math.round(v));
       if (pct !== lastPct) {
         lastPct = pct;
-        const t = String(pct).padStart(2, "0");
-        if (outlineRef.current) outlineRef.current.textContent = t;
-        if (fillRef.current) {
-          fillRef.current.textContent = t;
-          fillRef.current.style.clipPath = `inset(${100 - pct}% 0 0 0)`;
+        if (pctRef.current) {
+          pctRef.current.textContent = String(pct).padStart(3, "0");
+        }
+        const room = roomRef.current;
+        if (room) {
+          // walls rise with the progress, then the furniture appears
+          room.style.setProperty("--p", String(Math.max(0.04, pct / 100)));
+          room.dataset.stage = String(
+            pct >= 90 ? 3 : pct >= 65 ? 2 : pct >= 35 ? 1 : 0,
+          );
         }
       }
 
@@ -443,7 +362,7 @@ export default function Loader({ ready }: { ready?: boolean }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // 100% reached and everything ready: open the curtains
+  // 100% reached and everything ready: enter the room
   useEffect(() => {
     if (phase !== "loading") return;
     if (!(complete && minTimeUp && full)) return;
@@ -452,10 +371,10 @@ export default function Loader({ ready }: { ready?: boolean }) {
     return () => window.clearTimeout(id);
   }, [complete, minTimeUp, full, phase]);
 
-  // remove from the page after the curtains are open
+  // remove from the page after the exit animation
   useEffect(() => {
     if (phase !== "leaving") return;
-    const id = window.setTimeout(() => setPhase("gone"), CURTAIN_MS + 500);
+    const id = window.setTimeout(() => setPhase("gone"), EXIT_MS + 500);
     return () => window.clearTimeout(id);
   }, [phase]);
 
@@ -463,15 +382,14 @@ export default function Loader({ ready }: { ready?: boolean }) {
 
   const leaving = phase === "leaving";
 
-  const curtainBase: CSSProperties = {
+  const hud: CSSProperties = {
     position: "absolute",
-    left: 0,
-    right: 0,
-    height: "50.2%",
-    background: BACKDROP,
-    backgroundSize: "100% 200%",
-    transition: `transform ${CURTAIN_MS}ms cubic-bezier(0.65, 0, 0.35, 1) 300ms`,
-    willChange: "transform",
+    fontFamily: FONT_MONO,
+    fontSize: 10,
+    letterSpacing: 2,
+    color: T.dim,
+    textTransform: "uppercase",
+    whiteSpace: "nowrap",
   };
 
   return (
@@ -492,25 +410,42 @@ export default function Loader({ ready }: { ready?: boolean }) {
     >
       <style>{CSS}</style>
 
-      {/* CURTAINS */}
+      {/* BACKGROUND (fades away as the camera enters the room) */}
       <div
         style={{
-          ...curtainBase,
-          top: 0,
-          backgroundPosition: "top",
-          transform: leaving ? "translateY(-101%)" : "translateY(0)",
-        }}
-      />
-      <div
-        style={{
-          ...curtainBase,
-          bottom: 0,
-          backgroundPosition: "bottom",
-          transform: leaving ? "translateY(101%)" : "translateY(0)",
+          position: "absolute",
+          inset: 0,
+          background: BACKDROP,
+          opacity: leaving ? 0 : 1,
+          transition: `opacity ${EXIT_MS}ms cubic-bezier(0.65, 0, 0.35, 1) 200ms`,
         }}
       />
 
-      {/* CONTENT (fades out just before the curtains open) */}
+      {/* top line */}
+      <div
+        className="ld-top"
+        style={{
+          position: "absolute",
+          top: "calc(18px + env(safe-area-inset-top, 0px))",
+          left: 20,
+          right: 20,
+          display: "flex",
+          justifyContent: "space-between",
+          fontFamily: FONT_MONO,
+          fontSize: 11,
+          letterSpacing: 3,
+          color: T.dim,
+          opacity: leaving ? 0 : 1,
+          transition: "opacity 0.4s ease",
+        }}
+      >
+        <span>
+          <span style={{ color: T.blue }}>●</span> ROSHAN ZAMRY
+        </span>
+        <span className="ld-top-right">SOFTWARE ENGINEER</span>
+      </div>
+
+      {/* CENTRE: viewport with the room, then the progress line */}
       <div
         style={{
           position: "absolute",
@@ -521,128 +456,134 @@ export default function Loader({ ready }: { ready?: boolean }) {
           justifyContent: "center",
           padding:
             "calc(44px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px))",
-          opacity: leaving ? 0 : 1,
-          transition: "opacity 0.45s ease",
         }}
       >
-        <Stars />
-
-        {/* top line */}
-        <div
-          className="ld-top"
-          style={{
-            position: "absolute",
-            top: "calc(18px + env(safe-area-inset-top, 0px))",
-            left: 20,
-            right: 20,
-            display: "flex",
-            justifyContent: "space-between",
-            fontFamily: FONT_MONO,
-            fontSize: 11,
-            letterSpacing: 3,
-            color: T.dim,
-          }}
-        >
-          <span>
-            <span style={{ color: T.blue }}>●</span> ROSHAN ZAMRY
-          </span>
-          <span className="ld-top-right">FRONTEND DEVELOPER</span>
-        </div>
-
-        {/* the little desk drawing itself */}
-        <Scene />
-
-        {/* big percentage: outlined, filling up from the bottom */}
+        {/* viewport frame */}
         <div
           style={{
             position: "relative",
-            marginTop: "clamp(10px, 3vh, 26px)",
-            fontFamily: FONT_UI,
-            fontSize: "clamp(52px, min(18vw, 15vh), 128px)",
-            fontWeight: 800,
-            lineHeight: 1,
-            letterSpacing: -4,
-            fontVariantNumeric: "tabular-nums",
-            userSelect: "none",
+            width: "min(420px, 86vw)",
+            height: "min(340px, 52vh)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: leaving ? 0 : 1,
+            transition: "opacity 0.6s ease 0.35s",
           }}
         >
           <span
-            ref={outlineRef}
-            style={{
-              color: "transparent",
-              WebkitTextStroke: "1.5px rgba(110,168,255,0.5)",
-            }}
-          >
-            00
-          </span>
-          <span
-            ref={fillRef}
-            aria-hidden
-            style={{
-              position: "absolute",
+            className="ld-corner"
+            style={corner({
               left: 0,
               top: 0,
-              ...gradientText,
-              clipPath: "inset(100% 0 0 0)",
-            }}
-          >
-            00
+              borderLeftWidth: 1,
+              borderTopWidth: 1,
+            })}
+          />
+          <span
+            className="ld-corner"
+            style={corner({
+              right: 0,
+              top: 0,
+              borderRightWidth: 1,
+              borderTopWidth: 1,
+            })}
+          />
+          <span
+            className="ld-corner"
+            style={corner({
+              left: 0,
+              bottom: 0,
+              borderLeftWidth: 1,
+              borderBottomWidth: 1,
+            })}
+          />
+          <span
+            className="ld-corner"
+            style={corner({
+              right: 0,
+              bottom: 0,
+              borderRightWidth: 1,
+              borderBottomWidth: 1,
+            })}
+          />
+
+          <span style={{ ...hud, left: 22, top: 10 }}>Perspective</span>
+          <span className="ld-hud-side" style={{ ...hud, right: 22, top: 10 }}>
+            FOV 36°
           </span>
           <span
+            className="ld-hud-side"
+            style={{ ...hud, left: 22, bottom: 10 }}
+          >
+            cam −4.50 · 2.60 · −3.00
+          </span>
+          <span style={{ ...hud, right: 22, bottom: 10, color: T.moon }}>
+            ● Night
+          </span>
+
+          {/* the room: on exit it flies toward you (you "enter" it) */}
+          <div
+            className="ld-stage"
             style={{
-              position: "absolute",
-              left: "100%",
-              top: "0.18em",
-              marginLeft: 6,
-              fontFamily: FONT_MONO,
-              fontSize: 14,
-              fontWeight: 400,
-              letterSpacing: 1,
-              color: T.dim,
+              transform: leaving ? "scale(3.2)" : "scale(1)",
+              opacity: leaving ? 0 : 1,
+              transition: `transform ${EXIT_MS}ms cubic-bezier(0.7, 0, 0.3, 1), opacity ${EXIT_MS * 0.7}ms ease ${EXIT_MS * 0.3}ms`,
+              willChange: "transform",
             }}
           >
-            %
-          </span>
+            <Room roomRef={roomRef} />
+          </div>
         </div>
 
-        {/* progress bar (scaleX only: no layout, no repaint) */}
+        {/* progress line */}
         <div
           style={{
-            marginTop: "clamp(12px, 3vh, 22px)",
-            width: "min(320px, 72vw)",
-            height: 2,
-            borderRadius: 2,
-            background: T.line,
-            overflow: "hidden",
+            marginTop: "clamp(14px, 3.5vh, 28px)",
+            width: "min(420px, 86vw)",
+            opacity: leaving ? 0 : 1,
+            transition: "opacity 0.4s ease",
           }}
         >
           <div
-            ref={barRef}
             style={{
-              width: "100%",
-              height: "100%",
-              background: ACCENT_GRADIENT,
-              transformOrigin: "left center",
-              transform: "scaleX(0)",
-              willChange: "transform",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              fontFamily: FONT_MONO,
+              fontSize: 11,
+              letterSpacing: 2.5,
+              textTransform: "uppercase",
+              color: T.dim,
             }}
-          />
+          >
+            <span ref={statusRef}>{STATUS[0].text}</span>
+            <span style={{ color: T.text, fontVariantNumeric: "tabular-nums" }}>
+              <span ref={pctRef}>000</span>
+              <span style={{ color: T.dim }}> %</span>
+            </span>
+          </div>
+          <div
+            style={{
+              marginTop: 10,
+              height: 1,
+              background: T.line,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              ref={barRef}
+              style={{
+                width: "100%",
+                height: "100%",
+                background: T.blue,
+                transformOrigin: "left center",
+                transform: "scaleX(0)",
+                willChange: "transform",
+              }}
+            />
+          </div>
         </div>
-
-        {/* status */}
-        <p
-          style={{
-            margin: "clamp(10px, 2.5vh, 16px) 0 0",
-            fontFamily: FONT_MONO,
-            fontSize: 11,
-            letterSpacing: 2.5,
-            textTransform: "uppercase",
-            color: T.dim,
-            textAlign: "center",
-          }}
-        >
-          <span ref={statusRef}>Unpacking the desk</span> ▍
-        </p>
       </div>
     </div>
   );
