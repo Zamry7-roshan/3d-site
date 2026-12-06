@@ -40,7 +40,7 @@ const ZOOM_MARGIN = 1.45;
 // Same on a phone: the whole radio, with a smaller margin so the screen's
 // tap areas stay big. 1 = radio touches the sides of the phone screen.
 // Bigger number = further away (try 1.05 close ... 1.3 far).
-const MOBILE_ZOOM_MARGIN = 1.1;
+const MOBILE_ZOOM_MARGIN = 1.2;
 
 // The radio screen mesh in the GLB is called "Object_9.004"
 // (three.js may remove the dot, so both spellings are matched)

@@ -156,14 +156,14 @@ export default function DeskSetup({
       <WallPictures scene={scene} />
 
       {/* Floating diamonds: they show what can be clicked (hidden while zoomed in) */}
-      <Hotspots
+      {/* <Hotspots
         scene={scene}
         visible={focus === null}
         onSelect={(id) => {
           if (id === "lamp") toggleLamp();
           else onFocus(id);
         }}
-      />
+      /> */}
 
       {showScreen("monitor") && (
         <Monitor
