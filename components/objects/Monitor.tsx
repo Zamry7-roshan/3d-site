@@ -501,6 +501,29 @@ const gradientText: CSSProperties = {
 
 const STRIP_WIDTH = 96; // width of a folded panel (design px)
 
+// PANEL ROW LAYOUT (design px). The panels slide with transform + opacity only
+// (no width / layout animation), so the browser never has to re-lay-out or
+// repaint the big monitor page while they move. That is what keeps it smooth.
+const ROW_PADDING_X = 36; // left / right padding of the monitor page
+const PANEL_GAP = 10;
+const ROW_WIDTH = PX_WIDTH - ROW_PADDING_X * 2;
+const OPEN_WIDTH =
+  ROW_WIDTH - (PROJECTS.length - 1) * (STRIP_WIDTH + PANEL_GAP);
+const CAP = 22; // rounded corner radius of a panel
+const SLIDE = "0.6s cubic-bezier(0.65, 0, 0.35, 1)";
+
+// left edge and width of every panel when panel `active` is open
+function panelLayout(active: number, count: number) {
+  const out: { x: number; w: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < count; i++) {
+    const w = i === active ? OPEN_WIDTH : STRIP_WIDTH;
+    out.push({ x, w });
+    x += w + PANEL_GAP;
+  }
+  return out;
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export type MonitorMode = "preview" | "story";
@@ -837,7 +860,7 @@ function ActiveBody({
     <div
       style={{
         position: "relative",
-        minWidth: 880,
+        width: OPEN_WIDTH, // fixed: the panel slides around it, it never re-lays-out
         height: "100%",
         boxSizing: "border-box",
         display: "grid",
@@ -1015,7 +1038,11 @@ function FoldedBody({
     <div
       style={{
         position: "absolute",
-        inset: 0,
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: STRIP_WIDTH,
+        boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -1068,6 +1095,8 @@ function Panel({
   index,
   total,
   active,
+  x,
+  w,
   mode,
   setMode,
   onSelect,
@@ -1076,46 +1105,143 @@ function Panel({
   index: number;
   total: number;
   active: boolean;
+  x: number; // left edge (design px)
+  w: number; // visible width (design px)
   mode: MonitorMode;
   setMode: (m: MonitorMode) => void;
   onSelect: () => void;
 }) {
   const [hover, setHover] = useState(false);
 
+  const borderColor = active
+    ? `${project.accent}66`
+    : hover
+      ? `${project.accent}44`
+      : T.line;
+  const fill = active ? T.panel : hover ? T.panelHi : T.panel;
+  const edge: CSSProperties = {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    boxSizing: "border-box",
+    background: fill,
+    borderStyle: "solid",
+    borderColor,
+    transition: `transform ${SLIDE}, background 0.3s ease, border-color 0.3s ease`,
+    willChange: "transform",
+  };
+
+  // The panel is drawn from 3 pieces so its width can change with transforms
+  // only: a left cap, a 1px middle stretched with scaleX, and a right cap.
   return (
     <div
       onClick={active ? undefined : onSelect}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        position: "relative",
-        minWidth: 0,
-        minHeight: 0,
-        overflow: "hidden",
-        flex: active ? "1 1 0" : `0 0 ${STRIP_WIDTH}px`,
-        borderRadius: 22,
-        border: `1px solid ${active ? `${project.accent}66` : hover ? `${project.accent}44` : T.line}`,
-        background: active
-          ? `radial-gradient(760px 440px at 100% 0%, ${project.accent}26, transparent 60%), ${T.panel}`
-          : hover
-            ? T.panelHi
-            : T.panel,
+        position: "absolute",
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 0,
+        transform: `translate3d(${x}px, 0, 0)`,
+        transition: `transform ${SLIDE}`,
+        willChange: "transform",
         cursor: active ? "default" : "pointer",
-        transition:
-          "flex 0.55s cubic-bezier(0.65, 0, 0.35, 1), background 0.3s ease, border-color 0.3s ease",
       }}
     >
-      {active ? (
+      {/* left cap */}
+      <div
+        style={{
+          ...edge,
+          left: 0,
+          width: CAP,
+          borderWidth: "1px 0 1px 1px",
+          borderRadius: `${CAP}px 0 0 ${CAP}px`,
+        }}
+      />
+      {/* middle */}
+      <div
+        style={{
+          ...edge,
+          left: CAP,
+          width: 1,
+          borderWidth: "1px 0",
+          transformOrigin: "0 0",
+          transform: `scaleX(${w - CAP * 2})`,
+        }}
+      />
+      {/* right cap */}
+      <div
+        style={{
+          ...edge,
+          left: 0,
+          width: CAP,
+          borderWidth: "1px 1px 1px 0",
+          borderRadius: `0 ${CAP}px ${CAP}px 0`,
+          transform: `translate3d(${w - CAP}px, 0, 0)`,
+        }}
+      />
+
+      {/* accent glow of the open panel (fades, never resizes) */}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          top: 1,
+          bottom: 1,
+          left: 1,
+          width: OPEN_WIDTH - 2,
+          borderRadius: CAP,
+          background: `radial-gradient(760px 440px at 100% 0%, ${project.accent}26, transparent 60%)`,
+          opacity: active ? 1 : 0,
+          transition: active
+            ? "opacity 0.35s ease 0.35s"
+            : "opacity 0.15s ease",
+          pointerEvents: "none",
+          willChange: "opacity",
+        }}
+      />
+
+      {/* folded strip: number, title, dot */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          opacity: active ? 0 : 1,
+          transition: active ? "opacity 0.15s ease" : "opacity 0.3s ease 0.3s",
+          pointerEvents: active ? "none" : "auto",
+          willChange: "opacity",
+        }}
+      >
+        <FoldedBody project={project} index={index} hover={hover} />
+      </div>
+
+      {/* open content: fades in once the panel has slid open */}
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          width: OPEN_WIDTH,
+          opacity: active ? 1 : 0,
+          visibility: active ? "visible" : "hidden",
+          transition: active
+            ? "opacity 0.35s ease 0.35s, visibility 0s 0s"
+            : "opacity 0.15s ease, visibility 0s 0.15s",
+          pointerEvents: active ? "auto" : "none",
+          willChange: "opacity",
+        }}
+      >
         <ActiveBody
           project={project}
           index={index}
           total={total}
-          mode={mode}
+          mode={active ? mode : "preview"}
           setMode={setMode}
         />
-      ) : (
-        <FoldedBody project={project} index={index} hover={hover} />
-      )}
+      </div>
     </div>
   );
 }
@@ -1131,6 +1257,8 @@ function MonitorContent({
   mode: MonitorMode;
   setMode: (m: MonitorMode) => void;
 }) {
+  const layout = panelLayout(active, PROJECTS.length);
+
   return (
     <div
       style={{
@@ -1139,7 +1267,7 @@ function MonitorContent({
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        padding: "22px 36px 26px",
+        padding: `22px ${ROW_PADDING_X}px 26px`,
         background: `radial-gradient(1000px 520px at 85% -10%, rgba(110,168,255,0.16), transparent 60%), radial-gradient(800px 460px at 0% 110%, rgba(155,140,255,0.10), transparent 60%), ${T.bg}`,
         color: T.text,
         fontFamily: FONT_UI,
@@ -1151,11 +1279,11 @@ function MonitorContent({
 
       <div
         style={{
+          position: "relative",
           flex: 1,
           minHeight: 0,
-          display: "flex",
-          gap: 10,
           marginTop: 20,
+          overflow: "hidden",
         }}
       >
         {PROJECTS.map((p, i) => (
@@ -1165,6 +1293,8 @@ function MonitorContent({
             index={i}
             total={PROJECTS.length}
             active={i === active}
+            x={layout[i].x}
+            w={layout[i].w}
             mode={mode}
             setMode={setMode}
             onSelect={() => select(i)}
