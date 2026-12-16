@@ -322,86 +322,57 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
-    id: "freezones",
-    title: "Company Name",
+    id: "zeesh",
+    title: "Zeesh",
     tagline:
-      "A business directory for UAE free zones, with verified companies and company insights.",
+      "A luxury perfume house told as a 3D story: three fragrances, one trunk.",
     caption:
-      "Built the CompanyName website to showcase free zone businesses with profiles and contacts.",
-    accent: "#5ad1ff",
-    stack: ["React", "Next.js", "TypeScript"],
-    links: [
-      {
-        label: "Live site",
-        href: "https://spiffy-treacle-b1736c.netlify.app/",
-      },
-    ],
+      "Scroll and the trunk unlocks, the camera dives through the smoke and each bottle rises for its portrait.",
+    accent: "#d9b26f",
+    stack: ["Next.js", "React Three Fiber", "GSAP"],
+    links: [{ label: "Live site", href: "https://zeesh-zamry.vercel.app/" }],
     readme: [
       {
         heading: "What it is",
         paragraphs: [
-          "A business showcase site for browsing companies by UAE free zone, including DMCC, Dubai Media City, d3, Knowledge Park, Production City and Science Park.",
+          "ZEESH is a fragrance brand site built around a single 3D object: an elegant trunk holding three perfumes, Blanc, Ambre and Violette. Instead of a product grid, the page is a scroll-driven story, from the closed trunk to the black-and-gold bag that carries it home.",
         ],
       },
       {
         heading: "What I did",
         bullets: [
-          "Responsive layout that works from phone to desktop.",
-          "Intuitive navigation so visitors find what they need fast.",
-          "A dedicated page for each free zone.",
+          "Built the whole experience in Next.js with React Three Fiber and three.js.",
+          "Scroll-driven camera and animation timeline with GSAP: the lid lifts, the camera descends through smoke, and each bottle rises and turns.",
+          "Story overlay that follows the timeline, with chapters and the notes of each scent.",
+          "Custom glass and label finish on the bottles, plus smoke and dust that shift colour with each perfume.",
+          "A full shop: 3D bottle carousel, product page, slide-in cart and checkout.",
+          "Real loading progress feeding the preloader, and a switchable colour theme (midnight or mono).",
         ],
       },
     ],
   },
   {
-    id: "payoneer",
-    title: "Payoneer Partners",
-    tagline: "A partner hub for the Payoneer reseller and affiliate programs.",
-    caption:
-      "showcase Payoneer's global events with easy browsing, filtering, and a responsive experience.",
-    accent: "#ff6b4a",
-    stack: ["React", "Next.js", "Vercel"],
-    links: [{ label: "Live site", href: "https://payoneer-indol.vercel.app/" }],
-    readme: [
-      {
-        heading: "What it is",
-        paragraphs: [
-          "A partner portal that brings the reseller program, affiliate program, onboarding, enablement, pricing, features and FAQs into one place.",
-        ],
-      },
-      {
-        heading: "What I did",
-        bullets: [
-          "Multi-page structure with dropdown navigation and in-page section links.",
-          "Onboarding flows for partners and clients.",
-          "Enablement and support sections for sales tools, guidelines and FAQs.",
-        ],
-      },
-    ],
-  },
-  {
-    id: "evoride",
-    title: "Evo Ride",
+    id: "brocrypt",
+    title: "Brocrypt",
     tagline:
-      "Electric mobility platform connecting EV drivers and fleet owners.",
+      "Brocrypt.com: design, development and optimization for a smooth experience.",
     caption:
-      "I designed this platform on Wix Studio to showcase electric vehicles.",
-    accent: "#4ade80",
-    stack: ["Wix", "Web Design", "Responsive"],
-    links: [{ label: "Visit site", href: "https://www.evoride.us/" }],
+      "High-performance websites and web apps built for speed, SEO, analytics, and measurable growth.",
+    accent: "#9b8cff",
+    stack: ["Design", "Development", "Optimization"],
+    links: [{ label: "Visit site", href: "https://brocrypt.com" }],
     readme: [
       {
         heading: "What it is",
         paragraphs: [
-          "The website for Evo Ride USA, an electric mobility platform with separate journeys for drivers and fleet owners.",
+          "Brocrypt.com, where I handled the website design, development and optimization.",
         ],
       },
       {
         heading: "What I did",
         bullets: [
-          "Separate pages for drivers, fleet owners, about, contact and FAQ.",
-          "A clear sign-up, onboarding and earning flow.",
-          "Sections presenting the driver app and fleet dashboard.",
+          "Focused on a clean UI and functional performance.",
+          "Kept the experience smooth for visitors.",
         ],
       },
     ],
@@ -434,27 +405,61 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    id: "brocrypt",
-    title: "Brocrypt",
+    id: "freezones",
+    title: "Company Name",
     tagline:
-      "Brocrypt.com: design, development and optimization for a smooth experience.",
+      "A business directory for UAE free zones, with verified companies and company insights.",
     caption:
-      "High-performance websites and web apps built for speed, SEO, analytics, and measurable growth.",
-    accent: "#9b8cff",
-    stack: ["Design", "Development", "Optimization"],
-    links: [{ label: "Visit site", href: "https://brocrypt.com" }],
+      "Yes, the company is really called Company Name. No, I didn't forget to fill in the template.",
+    accent: "#5ad1ff",
+    stack: ["React", "Next.js", "TypeScript"],
+    links: [
+      {
+        label: "Live site",
+        href: "https://spiffy-treacle-b1736c.netlify.app/",
+      },
+    ],
     readme: [
       {
         heading: "What it is",
         paragraphs: [
-          "Brocrypt.com, where I handled the website design, development and optimization.",
+          "A business showcase site for browsing companies by UAE free zone, including DMCC, Dubai Media City, d3, Knowledge Park, Production City and Science Park.",
+          "And before you ask: Company Name is the actual name of the company. Every placeholder joke has already been made in the meetings.",
         ],
       },
       {
         heading: "What I did",
         bullets: [
-          "Focused on a clean UI and functional performance.",
-          "Kept the experience smooth for visitors.",
+          "Responsive layout that works from phone to desktop.",
+          "Intuitive navigation so visitors find what they need fast.",
+          "A dedicated page for each free zone.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "evoride",
+    title: "Evo Ride",
+    tagline:
+      "Electric mobility platform connecting EV drivers and fleet owners.",
+    caption:
+      "I designed this platform on Wix Studio to showcase electric vehicles.",
+    accent: "#4ade80",
+    stack: ["Wix", "Web Design", "Responsive"],
+    links: [{ label: "Visit site", href: "https://www.evoride.us/" }],
+    readme: [
+      {
+        heading: "What it is",
+        paragraphs: [
+          "The website for Evo Ride USA, an electric mobility platform with separate journeys for drivers and fleet owners.",
+        ],
+      },
+      {
+        heading: "What I did",
+        bullets: [
+          "Separate pages for drivers, fleet owners, about, contact and FAQ.",
+          "A clear sign-up, onboarding and earning flow.",
+          "Sections presenting the driver app and fleet dashboard.",
         ],
       },
     ],
