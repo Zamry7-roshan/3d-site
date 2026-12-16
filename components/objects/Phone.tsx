@@ -56,7 +56,7 @@ const PROFILE = {
   phone: "+971 522 583 846", // "" hides the row. Remove it if you don't want it public
   github: "",
   linkedin: "",
-  cv: "/cv.pdf", // put your resume in  public/cv.pdf
+  cv: "/cv.pdf", // your resume: public/cv.pdf (replace that file to update it)
 };
 
 // =====================================
@@ -755,7 +755,7 @@ function PhoneScreen({
         {/* download button */}
         <a
           href={PROFILE.cv}
-          download
+          download="Roshan-Zamry-CV.pdf" // name of the saved file
           onClick={stop}
           onPointerDown={stop}
           onMouseEnter={() => setCvHover(true)}
